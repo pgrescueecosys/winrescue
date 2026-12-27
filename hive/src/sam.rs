@@ -63,6 +63,8 @@ pub fn users(h: &Hive) -> Result<Vec<User>> {
 
         let mut acb = 0u16;
         let mut uname = String::new();
+        // Ruche à la ReactOS (LiberNT) : pas de struct V, chaque champ est sa propre valeur.
+        let mut react_name: Option<String> = None;
         let (mut nt, mut lm) = (false, false);
 
         for v in &vals {
@@ -82,7 +84,17 @@ pub fn users(h: &Hive) -> Result<Vec<User>> {
                     lm = rd(0xA0) != 0; // longueur hash LM
                     nt = rd(0xAC) != 0; // longueur hash NT
                 }
+                // Forme ReactOS / LiberNT : « Name » porte le nom, « NTPwd » / « LMPwd » les hash.
+                "Name" => react_name = Some(utf16le(&v.data).trim_end_matches('\0').to_string()),
+                "NTPwd" if v.data.len() > 16 => nt = true,
+                "LMPwd" if v.data.len() > 16 => lm = true,
                 _ => {}
+            }
+        }
+        // Le V (Windows) l'emporte s'il a donné un nom ; sinon on prend celui de ReactOS.
+        if uname.is_empty() {
+            if let Some(n) = react_name {
+                uname = n;
             }
         }
 
