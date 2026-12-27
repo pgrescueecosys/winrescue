@@ -1,0 +1,702 @@
+# Composants Windows standard : catégorie|nom|commande, sans rien de propre à la machine.
+# Tiré d'un Windows 7 SP1 et d'un Windows 11 26H2 sains, et des ISO de Windows 8 (9200) et 10 22H2 (19045) (offdiag <dossier> --keys).
+# Le registre d'une ISO dit X: au lieu de C: ; les empreintes du DriverStore sont remplacées par *.
+01|onedrivesetup|c:\windows\syswow64\onedrivesetup.exe \thfirstsetup
+01|securityhealth|c:\windows\system32\securityhealthsystray.exe
+01|shell|explorer.exe
+01|userinit|c:\windows\system32\userinit.exe,
+02|appxsvc|c:\windows\system32\appxdeploymentserver.dll
+02|audioendpointbuilder|c:\windows\system32\audioendpointbuilder.dll
+02|audioendpointbuilder|c:\windows\system32\audiosrv.dll
+02|audiosrv|c:\windows\system32\audiosrv.dll
+02|bfe|c:\windows\system32\bfe.dll
+02|bits|c:\windows\system32\qmgr.dll
+02|brokerinfrastructure|c:\windows\system32\bisrv.dll
+02|brokerinfrastructure|c:\windows\system32\psmsrv.dll
+02|camsvc|c:\windows\system32\capabilityaccessmanager.dll
+02|cbdhsvc|c:\windows\system32\cbdhsvc.dll
+02|cdpsvc|c:\windows\system32\cdpsvc.dll
+02|cdpusersvc|c:\windows\system32\cdpusersvc.dll
+02|clr_optimization_v4.0.30319_32|c:\windows\microsoft.net\framework\v4.0.30319\mscorsvw.exe
+02|coremessagingregistrar|c:\windows\system32\coremessaging.dll
+02|cryptsvc|c:\windows\system32\cryptsvc.dll
+02|cscservice|c:\windows\system32\cscsvc.dll
+02|dcomlaunch|c:\windows\system32\rpcss.dll
+02|dhcp|c:\windows\system32\dhcpcore.dll
+02|diagtrack|c:\windows\system32\diagtrack.dll
+02|dispbrokerdesktopsvc|c:\windows\system32\dispbroker.desktop.dll
+02|dnscache|c:\windows\system32\dnsrslvr.dll
+02|dosvc|c:\windows\system32\dosvc.dll
+02|dps|c:\windows\system32\dps.dll
+02|dusmsvc|c:\windows\system32\dusmsvc.dll
+02|edgeupdatem|c:\program files (x86)\microsoft\edgeupdate\microsoftedgeupdate.exe \medsvc
+02|edgeupdate|c:\program files (x86)\microsoft\edgeupdate\microsoftedgeupdate.exe \svc
+02|eventlog|c:\windows\system32\wevtsvc.dll
+02|eventsystem|c:\windows\system32\es.dll
+02|fdrespub|c:\windows\system32\fdrespub.dll
+02|fontcache|c:\windows\system32\fntcache.dll
+02|gpsvc|c:\windows\system32\gpsvc.dll
+02|inventorysvc|c:\windows\system32\inventorysvc.dll
+02|iphlpsvc|c:\windows\system32\iphlpsvc.dll
+02|isolationsession|c:\windows\system32\isosessionserver.dll
+02|lanmanserver|c:\windows\system32\srvsvc.dll
+02|lanmanworkstation|c:\windows\system32\wkssvc.dll
+02|lmhosts|c:\windows\system32\lmhsvc.dll
+02|lsm|c:\windows\system32\lsm.dll
+02|mapsbroker|c:\windows\system32\moshost.dll
+02|mdcoresvc|c:\programdata\microsoft\windows defender\platform\*\mpdefendercoreservice.exe
+02|microsoftedgeelevationservice|c:\program files (x86)\microsoft\edge\application\*\elevation_service.exe
+02|mmcss|c:\windows\system32\mmcss.dll
+02|mpssvc|c:\windows\system32\mpssvc.dll
+02|netsetupsvc|c:\windows\system32\netsetupsvc.dll
+02|nlasvc|c:\windows\system32\nlasvc.dll
+02|nsi|c:\windows\system32\nsisvc.dll
+02|onesyncsvc|c:\windows\system32\aphostservice.dll
+02|pcasvc|c:\windows\system32\pcasvc.dll
+02|plugplay|c:\windows\system32\umpnpmgr.dll
+02|power|c:\windows\system32\umpo.dll
+02|profsvc|c:\windows\system32\profsvc.dll
+02|rpceptmapper|c:\windows\system32\rpcepmap.dll
+02|rpcss|c:\windows\system32\rpcss.dll
+02|samss|c:\windows\system32\lsass.exe
+02|schedule|c:\windows\system32\schedsvc.dll
+02|sense|c:\program files\windows defender advanced threat protection\mssense.exe
+02|sens|c:\windows\system32\sens.dll
+02|sgrmbroker|c:\windows\system32\sgrmbroker.exe
+02|shellhwdetection|c:\windows\system32\shsvcs.dll
+02|spooler|c:\windows\system32\spoolsv.exe
+02|sppsvc|c:\windows\system32\sppsvc.exe
+02|staterepository|c:\windows\system32\windows.staterepository.dll
+02|storsvc|c:\windows\system32\storsvc.dll
+02|sysmain|c:\windows\system32\sysmain.dll
+02|systemeventsbroker|c:\windows\system32\systemeventsbrokerserver.dll
+02|textinputmanagementservice|c:\windows\system32\tabsvc.dll
+02|themes|c:\windows\system32\themeservice.dll
+02|trkwks|c:\windows\system32\trkwks.dll
+02|trustedinstaller|c:\windows\servicing\trustedinstaller.exe
+02|usermanager|c:\windows\system32\usermgr.dll
+02|usosvc|c:\windows\system32\usosvc.dll
+02|uxsms|c:\windows\system32\uxsms.dll
+02|vaultsvc|c:\windows\system32\vaultsvc.dll
+02|wcmsvc|c:\windows\system32\wcmsvc.dll
+02|wdnissvc|c:\program files\windows defender\nissrv.exe
+02|wdnissvc|c:\programdata\microsoft\windows defender\platform\*\nissrv.exe
+02|webthreatdefusersvc|c:\windows\system32\webthreatdefusersvc.dll
+02|whesvc|c:\windows\system32\whesvc.dll
+02|windefend|c:\program files\windows defender\mpsvc.dll
+02|windefend|c:\program files\windows defender\msmpeng.exe
+02|windefend|c:\programdata\microsoft\windows defender\platform\*\msmpeng.exe
+02|winmgmt|c:\windows\system32\wbem\wmisvc.dll
+02|wmpnetworksvc|c:\program files\windows media player\wmpnetwk.exe
+02|wpnservice|c:\windows\system32\wpnservice.dll
+02|wpnuserservice|c:\windows\system32\wpnuserservice.dll
+02|wsaifabricsvc|c:\windows\system32\wsaifabrichost.dll
+02|wscsvc|c:\windows\system32\wscsvc.dll
+02|wsearch|c:\windows\system32\searchindexer.exe \embedding
+02|wuauserv|c:\windows\system32\wuaueng.dll
+03|3ware|system32\drivers\3ware.sys
+03|acpiex|system32\drivers\acpiex.sys
+03|acpi|system32\drivers\acpi.sys
+03|adp80xx|system32\drivers\adp80xx.sys
+03|adp94xx|system32\drivers\adp94xx.sys
+03|adpahci|system32\drivers\adpahci.sys
+03|adpu320|system32\drivers\adpu320.sys
+03|afd|c:\windows\system32\drivers\afd.sys
+03|afunix|c:\windows\system32\drivers\afunix.sys
+03|agp440|system32\drivers\agp440.sys
+03|ahcache|system32\drivers\ahcache.sys
+03|amdsata|system32\drivers\amdsata.sys
+03|amdsbs|system32\drivers\amdsbs.sys
+03|amdwps|system32\drivers\amdwps.sys
+03|amdxata|system32\drivers\amdxata.sys
+03|applessd|system32\drivers\applessd.sys
+03|arcsas|system32\drivers\arcsas.sys
+03|arc|system32\drivers\arc.sys
+03|atapi|system32\drivers\atapi.sys
+03|b06bdrv|system32\drivers\bxvbda.sys
+03|bam|system32\drivers\bam.sys
+03|basicdisplay|c:\windows\system32\drivers\basicdisplay.sys
+03|basicdisplay|c:\windows\system32\driverstore\filerepository\basicdisplay.inf_amd64_*\basicdisplay.sys
+03|basicrender|c:\windows\system32\drivers\basicrender.sys
+03|basicrender|c:\windows\system32\driverstore\filerepository\basicrender.inf_amd64_*\basicrender.sys
+03|beep|c:\windows\system32\drivers\beep.sys
+03|bfs|c:\windows\system32\drivers\bfs.sys
+03|bindflt|c:\windows\system32\drivers\bindflt.sys
+03|blbdrive|system32\drivers\blbdrive.sys
+03|bttflt|system32\drivers\bttflt.sys
+03|cdrom|c:\windows\system32\drivers\cdrom.sys
+03|cdrom|system32\drivers\cdrom.sys
+03|cht4iscsi|system32\drivers\cht4sx64.sys
+03|cimfs|c:\windows\system32\drivers\cimfs.sys
+03|cldflt|system32\drivers\cldflt.sys
+03|clfs|system32\clfs.sys
+03|clfs|system32\drivers\clfs.sys
+03|cnghwassist|system32\drivers\cnghwassist.sys
+03|cng|system32\drivers\cng.sys
+03|compbatt|system32\drivers\compbatt.sys
+03|csc|system32\drivers\csc.sys
+03|dam|system32\drivers\dam.sys
+03|dfsc|system32\drivers\dfsc.sys
+03|discache|system32\drivers\discache.sys
+03|disk|system32\drivers\disk.sys
+03|dxgkrnl|c:\windows\system32\drivers\dxgkrnl.sys
+03|dxgkrnl|system32\drivers\dxgkrnl.sys
+03|ebdrv0|system32\drivers\evbd0a.sys
+03|ebdrv|system32\drivers\evbda.sys
+03|ehstorclass|system32\drivers\ehstorclass.sys
+03|ehstortcgdrv|system32\drivers\ehstortcgdrv.sys
+03|filecrypt|system32\drivers\filecrypt.sys
+03|fileinfo|system32\drivers\fileinfo.sys
+03|fltmgr|system32\drivers\fltmgr.sys
+03|fs_rec|c:\windows\system32\drivers\fs_rec.sys
+03|fvevol|system32\drivers\fvevol.sys
+03|gagp30kx|system32\drivers\gagp30kx.sys
+03|genpass|system32\driverstore\filerepository\genpass.inf_amd64_*\genpass.sys
+03|gpuenergydrv|system32\drivers\gpuenergydrv.sys
+03|hpsamd|system32\drivers\hpsamd.sys
+03|hwpolicy|system32\drivers\hwpolicy.sys
+03|iastoravc|system32\drivers\iastoravc.sys
+03|iastorv|system32\drivers\iastorv.sys
+03|iirsp|system32\drivers\iirsp.sys
+03|intelide|system32\drivers\intelide.sys
+03|intelpep|system32\drivers\intelpep.sys
+03|intelpmt|system32\drivers\intelpmt.sys
+03|iorate|system32\drivers\iorate.sys
+03|ipt|c:\windows\system32\drivers\ipt.sys
+03|isapnp|system32\drivers\isapnp.sys
+03|itsas35i|system32\drivers\itsas35i.sys
+03|ksecdd|system32\drivers\ksecdd.sys
+03|ksecpkg|system32\drivers\ksecpkg.sys
+03|lltdio|c:\windows\system32\drivers\lltdio.sys
+03|lltdio|system32\drivers\lltdio.sys
+03|lsi_sas2i|system32\drivers\lsi_sas2i.sys
+03|lsi_sas2|system32\drivers\lsi_sas2.sys
+03|lsi_sas3i|system32\drivers\lsi_sas3i.sys
+03|lsi_sas|system32\drivers\lsi_sas.sys
+03|lsi_scsi|system32\drivers\lsi_scsi.sys
+03|lsi_sss|system32\drivers\lsi_sss.sys
+03|luafv|c:\windows\system32\drivers\luafv.sys
+03|megasas2i|system32\drivers\megasas2i.sys
+03|megasas35i|system32\drivers\megasas35i.sys
+03|megasas|system32\drivers\megasas.sys
+03|megasr|system32\drivers\megasr.sys
+03|mmcss|c:\windows\system32\drivers\mmcss.sys
+03|mountmgr|system32\drivers\mountmgr.sys
+03|mpi3drvi|system32\drivers\mpi3drvi.sys
+03|msahci|system32\drivers\msahci.sys
+03|msfs|c:\windows\system32\drivers\msfs.sys
+03|msisadrv|system32\drivers\msisadrv.sys
+03|mslldp|system32\drivers\mslldp.sys
+03|msseccore|system32\drivers\msseccore.sys
+03|mssmbios|c:\windows\system32\drivers\mssmbios.sys
+03|mssmbios|system32\drivers\mssmbios.sys
+03|mup|system32\drivers\mup.sys
+03|mvumis|system32\drivers\mvumis.sys
+03|ndiscap|system32\drivers\ndiscap.sys
+03|ndis|system32\drivers\ndis.sys
+03|ndu|system32\drivers\ndu.sys
+03|netbios|system32\drivers\netbios.sys
+03|netbt|system32\drivers\netbt.sys
+03|networkprivacypolicy|c:\windows\system32\driverstore\filerepository\networkprivacypolicy.inf_amd64_*\networkprivacypolicy.sys
+03|nfrd960|system32\drivers\nfrd960.sys
+03|npfs|c:\windows\system32\drivers\npfs.sys
+03|npsvctrig|c:\windows\system32\drivers\npsvctrig.sys
+03|nsiproxy|system32\drivers\nsiproxy.sys
+03|null|c:\windows\system32\drivers\null.sys
+03|nv_agp|system32\drivers\nv_agp.sys
+03|nvdimm|system32\drivers\nvdimm.sys
+03|nvmedisk|system32\drivers\nvmedisk.sys
+03|nvraid|system32\drivers\nvraid.sys
+03|nvstor|system32\drivers\nvstor.sys
+03|partmgr|system32\drivers\partmgr.sys
+03|parvdm|c:\windows\system32\drivers\parvdm.sys
+03|pciide|system32\drivers\pciide.sys
+03|pci|system32\drivers\pci.sys
+03|pcmcia|system32\drivers\pcmcia.sys
+03|pcw|system32\drivers\pcw.sys
+03|pdc|system32\drivers\pdc.sys
+03|peauth|system32\drivers\peauth.sys
+03|percsas2i|system32\drivers\percsas2i.sys
+03|percsas3i|system32\drivers\percsas3i.sys
+03|pmem|system32\drivers\pmem.sys
+03|prm|system32\driverstore\filerepository\prm.inf_amd64_*\prm.sys
+03|psched|c:\windows\system32\drivers\pacer.sys
+03|psched|system32\drivers\pacer.sys
+03|pvscsi|system32\drivers\pvscsii.sys
+03|ramdisk|system32\drivers\ramdisk.sys
+03|rdbss|system32\drivers\rdbss.sys
+03|rdpcdd|system32\drivers\rdpcdd.sys
+03|rdpencdd|system32\drivers\rdpencdd.sys
+03|rdprefmp|system32\drivers\rdprefmp.sys
+03|rdyboost|system32\drivers\rdyboost.sys
+03|rspndr|c:\windows\system32\drivers\rspndr.sys
+03|rspndr|system32\drivers\rspndr.sys
+03|sbp2port|system32\drivers\sbp2port.sys
+03|scmbus|system32\drivers\scmbus.sys
+03|secdrv|c:\windows\system32\drivers\secdrv.sys
+03|sgrmagent|system32\drivers\sgrmagent.sys
+03|sisraid2|system32\drivers\sisraid2.sys
+03|sisraid4|system32\drivers\sisraid4.sys
+03|smartsamd|system32\drivers\smartsamd.sys
+03|spaceport|system32\drivers\spaceport.sys
+03|spldr|c:\windows\system32\drivers\spldr.sys
+03|stexstor|system32\drivers\stexstor.sys
+03|storahci|system32\drivers\storahci.sys
+03|storflt|system32\drivers\vmstorfl.sys
+03|stornvme|system32\drivers\stornvme.sys
+03|storqosflt|system32\drivers\storqosflt.sys
+03|storufs|system32\drivers\storufs.sys
+03|storvsc|system32\drivers\storvsc.sys
+03|tcpipreg|system32\drivers\tcpipreg.sys
+03|tcpip|system32\drivers\tcpip.sys
+03|tdx|c:\windows\system32\drivers\tdx.sys
+03|tdx|system32\drivers\tdx.sys
+03|telemetry|system32\drivers\intelta.sys
+03|termdd|system32\drivers\termdd.sys
+03|uagp35|system32\drivers\uagp35.sys
+03|ucpd|system32\drivers\ucpd.sys
+03|uiomap|c:\windows\system32\driverstore\filerepository\uiomap.inf_amd64_*\uiomap.sys
+03|uliagpkx|system32\drivers\uliagpkx.sys
+03|unionfs|c:\windows\system32\drivers\unionfs.sys
+03|vdrvroot|system32\drivers\vdrvroot.sys
+03|vgasave|c:\windows\system32\drivers\vga.sys
+03|viaide|system32\drivers\viaide.sys
+03|vid|c:\windows\system32\drivers\vid.sys
+03|vmbus|system32\drivers\vmbus.sys
+03|volmgrx|system32\drivers\volmgrx.sys
+03|volmgr|system32\drivers\volmgr.sys
+03|volsnap|system32\drivers\volsnap.sys
+03|volume|system32\drivers\volume.sys
+03|vpci|system32\drivers\vpci.sys
+03|vsmraid|system32\drivers\vsmraid.sys
+03|vstxraid|system32\drivers\vstxraid.sys
+03|vwififlt|system32\drivers\vwififlt.sys
+03|wanarpv6|c:\windows\system32\drivers\wanarp.sys
+03|wanarpv6|system32\drivers\wanarp.sys
+03|wanarp|system32\drivers\wanarp.sys
+03|wcifs|c:\windows\system32\drivers\wcifs.sys
+03|wdboot|system32\drivers\wd\wdboot.sys
+03|wdboot|system32\drivers\wdboot.sys
+03|wdf01000|system32\drivers\wdf01000.sys
+03|wdfilter|system32\drivers\wd\wdfilter.sys
+03|wdfilter|system32\drivers\wdfilter.sys
+03|wd|system32\drivers\wd.sys
+03|wespelam|system32\drivers\wesp_elam.sys
+03|wesp|system32\drivers\wesp.sys
+03|wfplwfs|system32\drivers\wfplwfs.sys
+03|wfplwf|system32\drivers\wfplwf.sys
+03|windowstrustedrtproxy|system32\drivers\windowstrustedrtproxy.sys
+03|windowstrustedrt|system32\drivers\windowstrustedrt.sys
+03|wof|c:\windows\system32\drivers\wof.sys
+03|wtd|system32\drivers\wtd.sys
+04|\microsoft\onecore\directx\directxdatabaseupdater|cmd
+04|\microsoft\windows defender\mp scheduled scan|c:\program files\windows defender\mpcmdrun.exe scan -schedulejob -wintask -restrictprivilegesscan
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 64 critical|c:\windows\system32\mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 64 critical|mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 64|c:\windows\system32\mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 64|mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 critical|c:\windows\system32\mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319 critical|mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319|c:\windows\system32\mscoree.dll
+04|\microsoft\windows\.net framework\.net framework ngen v4.0.30319|mscoree.dll
+04|\microsoft\windows\accounthealth\recoverabilitytoasttask|c:\windows\system32\accounthealth.dll
+04|\microsoft\windows\active directory rights management services client\ad rms rights policy template management (automated)|c:\windows\system32\msdrm.dll
+04|\microsoft\windows\active directory rights management services client\ad rms rights policy template management (manual)|c:\windows\system32\msdrm.dll
+04|\microsoft\windows\appid\edp policy manager|c:\windows\system32\applockercsp.dll
+04|\microsoft\windows\appid\policyconverter|c:\windows\system32\appidpolicyconverter.exe
+04|\microsoft\windows\appid\smartscreenspecific|c:\windows\system32\apprepsync.dll
+04|\microsoft\windows\appid\verifiedpublishercertstorecheck|c:\windows\system32\appidcertstorecheck.exe
+04|\microsoft\windows\application experience\aitagent|aitagent
+04|\microsoft\windows\application experience\aitagent|aitagent \increment
+04|\microsoft\windows\application experience\marebackup|c:\windows\system32\compattelrunner.exe -m:aeinv.dll -f:updatesoftwareinventoryw invsvc
+04|\microsoft\windows\application experience\marebackup|c:\windows\system32\compattelrunner.exe -m:aemarebackup.dll -f:backupmaredata
+04|\microsoft\windows\application experience\marebackup|c:\windows\system32\compattelrunner.exe -m:appraiser.dll -f:doscheduledtelemetryrun
+04|\microsoft\windows\application experience\microsoft compatibility appraiser exp|c:\windows\system32\compattelrunner.exe -m:appraiser.dll -f:doscheduledtelemetryrun express
+04|\microsoft\windows\application experience\microsoft compatibility appraiser|c:\windows\system32\compattelrunner.exe
+04|\microsoft\windows\application experience\pcapatchdbtask|c:\windows\system32\rundll32.exe c:\windows\system32\pcasvc.dll,pcapatchsdbtask
+04|\microsoft\windows\application experience\programdataupdater|c:\windows\system32\compattelrunner.exe -maintenance
+04|\microsoft\windows\application experience\programdataupdater|c:\windows\system32\rundll32.exe aepdu.dll,aepdurunupdate
+04|\microsoft\windows\application experience\sdbinstmergedbtask|c:\windows\system32\sdbinst.exe -mm
+04|\microsoft\windows\application experience\startupapptask|c:\windows\system32\rundll32.exe startupscan.dll,susruntask
+04|\microsoft\windows\applicationdata\appuriverifierdaily|c:\windows\system32\apphostregistrationverifier.exe
+04|\microsoft\windows\applicationdata\appuriverifierinstall|c:\windows\system32\apphostregistrationverifier.exe
+04|\microsoft\windows\applicationdata\cleanuptemporarystate|c:\windows\system32\rundll32.exe windows.storage.applicationdata.dll,cleanuptemporarystate
+04|\microsoft\windows\applicationdata\dssvccleanup|c:\windows\system32\dstokenclean.exe
+04|\microsoft\windows\applistbackup\backupnonmaintenance|c:\windows\system32\applistbackuplauncher.dll
+04|\microsoft\windows\applistbackup\backup|c:\windows\system32\applistbackuplauncher.dll
+04|\microsoft\windows\appxdeploymentclient\pre-staged app cleanup|c:\windows\system32\rundll32.exe c:\windows\system32\appxdeploymentclient.dll,appxprestagecleanupruntask
+04|\microsoft\windows\appxdeploymentclient\ucpd velocity|c:\windows\system32\ucpdmgr.exe
+04|\microsoft\windows\autochk\proxy|c:\windows\system32\rundll32.exe \d acproxy.dll,performautochkoperations
+04|\microsoft\windows\bitlocker\bitlocker encrypt all drives|c:\windows\system32\edptask.dll
+04|\microsoft\windows\bitlocker\bitlocker mdm policy refresh|c:\windows\system32\edptask.dll
+04|\microsoft\windows\bitlocker\bitlocker pin protector removal|c:\windows\system32\bdetask.dll
+04|\microsoft\windows\bitlocker\bitlocker pin protector required|c:\windows\system32\bdetask.dll
+04|\microsoft\windows\bluetooth\uninstalldevicetask|bthudtask.exe $(arg0)
+04|\microsoft\windows\brokerinfrastructure\bgtaskregistrationmaintenancetask|{e984d939-0e00-4dd9-ac3a-7aca04745521} (clsid inconnu)
+04|\microsoft\windows\capabilityaccessmanager\maintenancetasks|c:\windows\system32\rundll32.exe c:\windows\system32\capabilityaccessmanager.dll,capabilityaccessmanagerdostoremaintenance
+04|\microsoft\windows\certificateservicesclient\aikcertenrolltask|c:\windows\system32\ngctasks.dll
+04|\microsoft\windows\certificateservicesclient\cryptopolicytask|c:\windows\system32\ngctasks.dll
+04|\microsoft\windows\certificateservicesclient\keypregentask|c:\windows\system32\ngctasks.dll
+04|\microsoft\windows\certificateservicesclient\systemtask|c:\windows\system32\dimsjob.dll
+04|\microsoft\windows\certificateservicesclient\usertask-roam|c:\windows\system32\dimsjob.dll
+04|\microsoft\windows\certificateservicesclient\usertask|c:\windows\system32\dimsjob.dll
+04|\microsoft\windows\chkdsk\proactivescan|c:\windows\system32\pstask.dll
+04|\microsoft\windows\chkdsk\syspartrepair|c:\windows\system32\bcdboot.exe c:\windows \sysrepair
+04|\microsoft\windows\clip\license validation|c:\windows\system32\clipup.exe -p -s -o
+04|\microsoft\windows\clip\licenseimdsintegration|c:\windows\system32\fclip.exe
+04|\microsoft\windows\cloudexperiencehost\createobjecttask|c:\windows\system32\cloudexperiencehostbroker.exe
+04|\microsoft\windows\cloudrestore\backup|c:\windows\system32\cloudrestorelauncher.dll
+04|\microsoft\windows\cloudrestore\restore|c:\windows\system32\cloudrestorelauncher.dll
+04|\microsoft\windows\consentux\unifiedconsent\unifiedconsentsynctask|c:\windows\system32\unifiedconsent.dll
+04|\microsoft\windows\containers\cmcleanup|c:\windows\system32\cmcleanup.dll
+04|\microsoft\windows\customer experience improvement program\bthsqm|c:\windows\system32\bthsqm.dll
+04|\microsoft\windows\customer experience improvement program\consolidator|c:\windows\system32\wsqmcons.exe
+04|\microsoft\windows\customer experience improvement program\kernelceiptask|c:\windows\system32\kernelceip.dll
+04|\microsoft\windows\customer experience improvement program\kernelceiptask|cmd
+04|\microsoft\windows\customer experience improvement program\usbceip|c:\windows\system32\usbceip.dll
+04|\microsoft\windows\data integrity scan\data integrity check and scan|c:\windows\system32\discan.dll
+04|\microsoft\windows\data integrity scan\data integrity scan for crash recovery|c:\windows\system32\discan.dll
+04|\microsoft\windows\data integrity scan\data integrity scan|c:\windows\system32\discan.dll
+04|\microsoft\windows\defrag\scheduleddefrag|c:\windows\system32\defrag.exe -c
+04|\microsoft\windows\defrag\scheduleddefrag|c:\windows\system32\defrag.exe -c -h -o -$
+04|\microsoft\windows\device information\device user|c:\windows\system32\devicecensus.exe usercxt
+04|\microsoft\windows\device information\device|c:\windows\system32\devicecensus.exe systemcxt
+04|\microsoft\windows\device setup\driver recovery on reboot|c:\windows\system32\devicesetupmanagerapi.dll
+04|\microsoft\windows\device setup\metadata refresh|c:\windows\system32\devicesetupmanagerapi.dll
+04|\microsoft\windows\devicedirectoryclient\handlecommand|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\handlewnscommand|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\integritycheck|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\locatecommandusersession|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdeviceaccountchange|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdevicelocationrightschange|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdeviceperiodic24|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdevicepolicychange|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdeviceprotectionstatechanged|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registerdevicesettingchange|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\devicedirectoryclient\registeruserdevice|c:\windows\system32\devicedirectoryclient.dll
+04|\microsoft\windows\diagnosis\recommendedtroubleshootingscanner|c:\windows\system32\mitigationclient.dll
+04|\microsoft\windows\diagnosis\scheduled|c:\windows\system32\sdiagschd.dll
+04|\microsoft\windows\diagnosis\unexpectedcodepath|c:\windows\system32\ucconfigtask.exe
+04|\microsoft\windows\directx\directxdatabaseupdater|c:\windows\system32\directxdatabaseupdater.exe
+04|\microsoft\windows\directx\dxgiadaptercache|c:\windows\system32\dxgiadaptercache.exe
+04|\microsoft\windows\diskcleanup\silentcleanup|c:\windows\system32\cleanmgr.exe \autoclean \d c:
+04|\microsoft\windows\diskcleanup\silentcleanup|c:\windows\system32\cleanmgr.exe \autocleanstoragesense \d c:
+04|\microsoft\windows\diskdiagnostic\microsoft-windows-diskdiagnosticdatacollector|c:\windows\system32\rundll32.exe dfdts.dll,dfdgetdefaultpolicyandsmart
+04|\microsoft\windows\diskdiagnostic\microsoft-windows-diskdiagnosticresolver|c:\windows\system32\dfdwiz.exe
+04|\microsoft\windows\diskfootprint\diagnostics|c:\windows\system32\disksnapshot.exe -z
+04|\microsoft\windows\diskfootprint\storagesense|c:\windows\system32\storageusage.dll
+04|\microsoft\windows\dusm\dusmtask|c:\windows\system32\dusmtask.exe
+04|\microsoft\windows\edp\edp app launch task|c:\windows\system32\edptask.dll
+04|\microsoft\windows\edp\edp auth task|c:\windows\system32\edptask.dll
+04|\microsoft\windows\edp\edp inaccessible credentials task|c:\windows\system32\edptask.dll
+04|\microsoft\windows\edp\storagecardencryption task|c:\windows\system32\edptask.dll
+04|\microsoft\windows\enterprisemgmt\mdmmaintenencetask|c:\windows\system32\mdmagent.exe
+04|\microsoft\windows\exploitguard\exploitguard mdm policy refresh|c:\windows\system32\mitigationconfiguration.dll
+04|\microsoft\windows\feedback\siuf\dmclientonscenariodownload|c:\windows\system32\dmclient.exe utcwnf
+04|\microsoft\windows\feedback\siuf\dmclient|c:\windows\system32\dmclient.exe
+04|\microsoft\windows\file classification infrastructure\property definition sync|c:\windows\system32\srmclient.dll
+04|\microsoft\windows\filehistory\file history (maintenance mode)|c:\windows\system32\fhtask.dll
+04|\microsoft\windows\flighting\featureconfig\bootstrapusagedatareporting|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\governedfeatureusageprocessing|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\reconcileconfigs|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\reconcilefeatures|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\safeguardsreconciliation|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\usagedataflushing|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\usagedatareceiver|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\featureconfig\usagedatareporting|c:\windows\system32\fcon.dll
+04|\microsoft\windows\flighting\onesettings\refreshcache|c:\windows\system32\wosc.dll
+04|\microsoft\windows\helloface\fodcleanuptask|c:\windows\system32\winbioplugins\facefoduninstaller.exe
+04|\microsoft\windows\hotpatch\monitoring|c:\windows\system32\cmd.exe \d \c c:\windows\system32\hpatchmontask.cmd
+04|\microsoft\windows\ime\sqm data sender|c:\windows\system32\ime\shared\imecfm.dll
+04|\microsoft\windows\input\inputsettingsrestoredataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\localusersyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\mousesyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\pensyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\remotemousesyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\remotepensyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\remotetouchpadsyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\input\syncpensettings|c:\windows\system32\settingshandlers_pen.dll
+04|\microsoft\windows\input\touchpadsyncdataavailable|c:\windows\system32\inputcloudstore.dll
+04|\microsoft\windows\installservice\restoredevice|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\installservice\scanforupdatesasuser|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\installservice\scanforupdates|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\installservice\smartretry|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\installservice\wakeupandcontinueupdates|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\installservice\wakeupandscanforupdates|c:\windows\system32\installservicetasks.dll
+04|\microsoft\windows\international\synchronize language settings|c:\windows\system32\coreglobconfig.dll
+04|\microsoft\windows\kernel\la57cleanup|c:\windows\system32\la57setup.exe
+04|\microsoft\windows\languagecomponentsinstaller\installation|c:\windows\system32\languagecomponentsinstaller.dll
+04|\microsoft\windows\languagecomponentsinstaller\reconcilelanguageresources|{d0582e3b-3126-4caa-9155-ac37c912a489} (clsid inconnu)
+04|\microsoft\windows\languagecomponentsinstaller\uninstallation|c:\windows\system32\languagecomponentsinstaller.dll
+04|\microsoft\windows\license manager\tempsignedlicenseexchange|c:\windows\system32\tempsignedlicenseexchangetask.dll
+04|\microsoft\windows\live\roaming\maintenancetask|c:\windows\system32\wlroamextension.dll
+04|\microsoft\windows\live\roaming\maintenancetask|{0ac1dbca-7f9f-47fc-a090-34e5feb291e8} (clsid inconnu)
+04|\microsoft\windows\live\roaming\synchronizewithstorage|c:\windows\system32\wlroamextension.dll
+04|\microsoft\windows\live\roaming\synchronizewithstorage|{5f074bdf-4ba3-4e68-ae86-2a6b0b5963b0} (clsid inconnu)
+04|\microsoft\windows\location\notifications|c:\windows\system32\locationnotifications.exe
+04|\microsoft\windows\location\notifications|c:\windows\system32\locationnotificationwindows.exe
+04|\microsoft\windows\location\windowsactiondialog|c:\windows\system32\windowsactiondialog.exe
+04|\microsoft\windows\maintenance\winsat|c:\windows\system32\winsatapi.dll
+04|\microsoft\windows\management\autopilot\detecthardwarechange|c:\windows\system32\autopilot.dll
+04|\microsoft\windows\management\autopilot\remediatehardwarechange|c:\windows\system32\autopilot.dll
+04|\microsoft\windows\management\provisioning\cellular|c:\windows\system32\provtool.exe \turn 7 \source cellstatechangetask
+04|\microsoft\windows\management\provisioning\logon|c:\windows\system32\provtool.exe \turn 5 \source logonidletask
+04|\microsoft\windows\management\provisioning\mdmdiagnosticscleanup|c:\windows\system32\mdmdiagnosticstool.exe \clean
+04|\microsoft\windows\management\provisioning\postresetboot|c:\windows\system32\provtool.exe \turn 3 \source provresetboot
+04|\microsoft\windows\management\provisioning\retry|c:\windows\system32\provtool.exe \turn 5 \source provretrytask
+04|\microsoft\windows\management\provisioning\runonreboot|c:\windows\system32\provtool.exe \turn 5 \source continuesessiontask
+04|\microsoft\windows\maps\mapstoasttask|c:\windows\system32\mapstoasttask.dll
+04|\microsoft\windows\maps\mapsupdatetask|c:\windows\system32\mapsupdatetask.dll
+04|\microsoft\windows\media center\activatewindowssearch|c:\windows\ehome\ehprivjob.exe \doactivatewindowssearch
+04|\microsoft\windows\media center\configureinternettimeservice|c:\windows\ehome\ehprivjob.exe \doconfigureinternettimeservice
+04|\microsoft\windows\media center\dispatchrecoverytasks|c:\windows\ehome\ehprivjob.exe \dorecoverytasks $(arg0)
+04|\microsoft\windows\media center\ehdrminit|c:\windows\ehome\ehprivjob.exe \drminit
+04|\microsoft\windows\media center\installplayready|c:\windows\ehome\ehprivjob.exe \installplayready $(arg0)
+04|\microsoft\windows\media center\mcupdate|c:\windows\ehome\mcupdate $(arg0)
+04|\microsoft\windows\media center\mediacenterrecoverytask|c:\windows\ehome\mcupdate.exe -mediacenterrecoverytask
+04|\microsoft\windows\media center\mediacenterrecoverytask|{23e5d772-327a-42f5-bdee-c65c6796bb2a} (clsid inconnu)
+04|\microsoft\windows\media center\objectstorerecoverytask|c:\windows\ehome\mcupdate.exe -objectstorerecoverytask
+04|\microsoft\windows\media center\objectstorerecoverytask|{177afece-9599-46cf-90d7-68ec9eeb27b4} (clsid inconnu)
+04|\microsoft\windows\media center\ocuractivate|c:\windows\ehome\ehprivjob.exe \ocuractivate
+04|\microsoft\windows\media center\ocurdiscovery|c:\windows\ehome\ehprivjob.exe \ocurdiscovery $(arg0)
+04|\microsoft\windows\media center\pbdadiscoveryw1|c:\windows\ehome\ehprivjob.exe \wait:7 \pbdadiscovery
+04|\microsoft\windows\media center\pbdadiscoveryw2|c:\windows\ehome\ehprivjob.exe \wait:90 \pbdadiscovery
+04|\microsoft\windows\media center\pbdadiscovery|c:\windows\ehome\ehprivjob.exe \pbdadiscovery
+04|\microsoft\windows\media center\periodicscanretry|c:\windows\ehome\mcupdate.exe -pscn 0
+04|\microsoft\windows\media center\pvrrecoverytask|c:\windows\ehome\ehtrace.dll
+04|\microsoft\windows\media center\pvrrecoverytask|c:\windows\ehome\mcupdate.exe -pvrrecoverytask
+04|\microsoft\windows\media center\pvrscheduletask|c:\windows\ehome\mcupdate.exe -pvrschedule
+04|\microsoft\windows\media center\pvrscheduletask|{cef51277-5358-477b-858c-4e14f0c80bf7} (clsid inconnu)
+04|\microsoft\windows\media center\recordingrestart|c:\windows\ehome\ehrec \restartrecording
+04|\microsoft\windows\media center\registersearch|c:\windows\ehome\ehprivjob.exe \doregistersearch $(arg0)
+04|\microsoft\windows\media center\reindexsearchroot|c:\windows\ehome\ehprivjob.exe \doreindexsearchroot
+04|\microsoft\windows\media center\sqlliterecoverytask|c:\windows\ehome\mcupdate.exe -sqlliterecoverytask
+04|\microsoft\windows\media center\sqlliterecoverytask|{59116e30-02bd-4b84-ba1e-5d77e809b1a2} (clsid inconnu)
+04|\microsoft\windows\media center\updaterecordpath|c:\windows\ehome\ehprivjob.exe \doupdaterecordpath $(arg0)
+04|\microsoft\windows\memorydiagnostic\automaticofflinememorydiagnostic|c:\windows\system32\memorydiagnostic.dll
+04|\microsoft\windows\memorydiagnostic\corruptiondetector|c:\windows\system32\memdiag.dll
+04|\microsoft\windows\memorydiagnostic\corruptiondetector|{190ba3f6-0205-4f46-b589-95c6822899d2} (clsid inconnu)
+04|\microsoft\windows\memorydiagnostic\decompressionfailuredetector|c:\windows\system32\memdiag.dll
+04|\microsoft\windows\memorydiagnostic\decompressionfailuredetector|{190ba3f6-0205-4f46-b589-95c6822899d2} (clsid inconnu)
+04|\microsoft\windows\memorydiagnostic\memusagetask|{e7ed314f-2816-4c26-aeb5-54a34d02404c} (clsid inconnu)
+04|\microsoft\windows\memorydiagnostic\processmemorydiagnosticevents|c:\windows\system32\memorydiagnostic.dll
+04|\microsoft\windows\memorydiagnostic\runfullmemorydiagnostic|c:\windows\system32\memorydiagnostic.dll
+04|\microsoft\windows\mobile broadband accounts\mno metadata parser|c:\windows\system32\mbaeparsertask.exe
+04|\microsoft\windows\mobilepc\hotstart|c:\windows\system32\hotstartuseragent.dll
+04|\microsoft\windows\mui\lpksetup|c:\windows\system32\lpksetup.exe -v
+04|\microsoft\windows\mui\lpremove|c:\windows\system32\lpremove.exe
+04|\microsoft\windows\mui\mcbuilder|c:\windows\system32\mcbuilder.exe
+04|\microsoft\windows\multimedia\systemsoundsservice|c:\windows\system32\playsndsrv.dll
+04|\microsoft\windows\netcfg\bindingworkitemqueuehandler|c:\windows\system32\netcfgx.dll
+04|\microsoft\windows\nettrace\gathernetworkinfo|c:\windows\system32\gathernetworkinfo.vbs
+04|\microsoft\windows\network connectivity status indicator\ncsiidentifyuserproxies|c:\windows\system32\netprofm.dll
+04|\microsoft\windows\nlasvc\wifitask|c:\windows\system32\wifitask.exe nla
+04|\microsoft\windows\offline files\background synchronization|c:\windows\system32\cscui.dll
+04|\microsoft\windows\offline files\logon synchronization|c:\windows\system32\cscui.dll
+04|\microsoft\windows\pcrpf\pcr prediction framework firmware update task|c:\windows\system32\rundll32.exe c:\windows\system32\pcrpf.dll,notifyfirmwareupdatestaged
+04|\microsoft\windows\performancetrace\showfeedbacktoast|c:\windows\system32\performancetracehandler.dll
+04|\microsoft\windows\performancetrace\whesvctoast|c:\windows\system32\performancetracehandler.dll
+04|\microsoft\windows\perftrack\backgroundconfigsurveyor|c:\windows\system32\perftrack.dll
+04|\microsoft\windows\pi\secure-boot-update|c:\windows\system32\tpmtasks.dll
+04|\microsoft\windows\pi\securebootencodeuefi|c:\windows\system32\securebootencodeuefi.exe
+04|\microsoft\windows\pi\sqm-tasks|c:\windows\system32\tpmtasks.dll
+04|\microsoft\windows\pla\system\convertlogentries|c:\windows\system32\rundll32.exe c:\windows\system32\pla.dll
+04|\microsoft\windows\plug and play\device install group policy|c:\windows\system32\pnppolicy.dll
+04|\microsoft\windows\plug and play\device install reboot required|c:\windows\system32\pnpui.dll
+04|\microsoft\windows\plug and play\sysprep generalize drivers|c:\windows\system32\drvinst.exe 6
+04|\microsoft\windows\pluton\pluton-ksp-provisioning|c:\windows\system32\plutontasks.dll
+04|\microsoft\windows\power efficiency diagnostics\analyzesystem|c:\windows\system32\energytask.dll
+04|\microsoft\windows\power efficiency diagnostics\analyzesystem|c:\windows\system32\powercfg.exe -energy -auto
+04|\microsoft\windows\printing\eduprintprov|c:\windows\system32\eduprintprov.exe
+04|\microsoft\windows\printing\printercleanuptask|c:\windows\system32\printercleanuptask.dll
+04|\microsoft\windows\printing\printjobcleanuptask|c:\windows\system32\printercleanuptask.dll
+04|\microsoft\windows\pushtoinstall\logincheck|c:\windows\system32\sc.exe start pushtoinstall login
+04|\microsoft\windows\pushtoinstall\registration|c:\windows\system32\sc.exe start pushtoinstall registration
+04|\microsoft\windows\rac\ractask|c:\windows\system32\racengn.dll
+04|\microsoft\windows\ras\mobilitymanager|c:\windows\system32\rasmbmgr.dll
+04|\microsoft\windows\recoveryenvironment\verifywinre|c:\windows\system32\reagenttask.dll
+04|\microsoft\windows\refsdedupsvc\initialization|{dcff735b-64f7-45f3-b39c-6c66bbe2120f} (clsid inconnu)
+04|\microsoft\windows\registry\oobe-maintenance|c:\windows\system32\oobe-maintenance.exe 1
+04|\microsoft\windows\registry\regidlebackup|c:\windows\system32\regidle.dll
+04|\microsoft\windows\remoteassistance\remoteassistancetask|c:\windows\system32\raserver.exe \offerraupdate
+04|\microsoft\windows\retaildemo\cleanupofflinecontent|c:\windows\system32\rdxtaskfactory.dll
+04|\microsoft\windows\servicing\oobefodsetup|c:\windows\system32\oobefodsetup.exe
+04|\microsoft\windows\servicing\startcomponentcleanup|dism.exe \online \cleanup-image \startcomponentcleanup \asynchronous
+04|\microsoft\windows\servicing\startcomponentcleanup|{752073a1-23f2-4396-85f0-8fdb879ed0ed} (clsid inconnu)
+04|\microsoft\windows\settingsync\backgrounduploadtask|c:\windows\system32\settingsynccore.dll
+04|\microsoft\windows\settingsync\backgrounduploadtask|c:\windows\system32\settingsyncinfo.dll
+04|\microsoft\windows\settingsync\backuptask|cmd
+04|\microsoft\windows\settingsync\networkstatechangetask|c:\windows\system32\settingsynccore.dll
+04|\microsoft\windows\setup\em|c:\windows\system32\em.exe
+04|\microsoft\windows\setup\pitrtask|c:\windows\system32\oobe\pitrtask.dll
+04|\microsoft\windows\setup\setupcleanuptask|c:\windows\system32\oobe\setupcleanuptask.dll
+04|\microsoft\windows\setup\setuprecoverydatatask|c:\windows\system32\oobe\setuprecoverydatatask.dll
+04|\microsoft\windows\sharedpc\account cleanup|c:\windows\system32\rundll32.exe c:\windows\system32\windows.sharedpc.accountmanager.dll,startmaintenance
+04|\microsoft\windows\sharedpc\account cleanup|{7750564d-d61c-4557-8a9d-7df56bdcff96} (clsid inconnu)
+04|\microsoft\windows\shell\crawlstartpages|c:\windows\system32\srchadmin.dll
+04|\microsoft\windows\shell\createobjecttask|c:\windows\system32\shell32.dll
+04|\microsoft\windows\shell\familysafetymonitor|c:\windows\system32\wpcmon.exe
+04|\microsoft\windows\shell\familysafetyrefreshtask|c:\windows\system32\wpcrefreshtask.dll
+04|\microsoft\windows\shell\familysafetyrefresh|c:\windows\system32\wpcwebsync.dll
+04|\microsoft\windows\shell\familysafetyrefresh|{ebf00fcb-0769-4b81-9bec-6c05514111aa} (clsid inconnu)
+04|\microsoft\windows\shell\indexerautomaticmaintenance|c:\windows\system32\srchadmin.dll
+04|\microsoft\windows\shell\themeassettask_syncfodstate|c:\windows\system32\windows.ui.immersive.dll
+04|\microsoft\windows\shell\themessyncedimagedownload|c:\windows\system32\themes.ssfdownload.scheduledtask.dll
+04|\microsoft\windows\shell\updateuserpicturetaskcontained|c:\windows\system32\windows.ui.immersive.dll
+04|\microsoft\windows\shell\updateuserpicturetask|c:\windows\system32\windows.ui.immersive.dll
+04|\microsoft\windows\shell\windowsparentalcontrolsmigration|c:\windows\system32\wpcmig.dll
+04|\microsoft\windows\shell\windowsparentalcontrols|c:\windows\system32\wpcumi.dll
+04|\microsoft\windows\sideshow\autowake|c:\windows\system32\auxiliarydisplayservices.dll
+04|\microsoft\windows\sideshow\gadgetmanager|c:\windows\system32\auxiliarydisplayservices.dll
+04|\microsoft\windows\sideshow\sessionagent|c:\windows\system32\auxiliarydisplayservices.dll
+04|\microsoft\windows\sideshow\systemdataproviders|c:\windows\system32\auxiliarydisplayservices.dll
+04|\microsoft\windows\softwareprotectionplatform\svcrestarttasklogon|c:\windows\system32\sppcext.dll
+04|\microsoft\windows\softwareprotectionplatform\svcrestarttasknetwork|c:\windows\system32\sppcext.dll
+04|\microsoft\windows\softwareprotectionplatform\svcrestarttask|c:\windows\system32\sppcext.dll
+04|\microsoft\windows\softwareprotectionplatform\svcrestarttask|sc.exe start sppsvc
+04|\microsoft\windows\spaceport\spaceagenttask|c:\windows\system32\spaceagent.exe
+04|\microsoft\windows\spaceport\spacemanagertask|c:\windows\system32\spaceman.exe \work
+04|\microsoft\windows\speech\speechmodeldownloadtask|c:\windows\system32\speech_onecore\common\speechmodeldownload.exe
+04|\microsoft\windows\staterepository\maintenancetasks|c:\windows\system32\rundll32.exe c:\windows\system32\windows.staterepositoryclient.dll,staterepositorydomaintenancetasks
+04|\microsoft\windows\storage tiers management\storage tiers management initialization|c:\windows\system32\tieringengineservice.exe
+04|\microsoft\windows\storage tiers management\storage tiers optimization|c:\windows\system32\defrag.exe -c -h -g -# -m 8 -i 13500
+04|\microsoft\windows\subscription\enablelicenseacquisition|c:\windows\system32\cliprenew.exe -e
+04|\microsoft\windows\subscription\licenseacquisition|c:\windows\system32\cliprenew.exe
+04|\microsoft\windows\sustainability\powergridforecasttask|c:\windows\system32\powergridforecasttask.dll
+04|\microsoft\windows\sustainability\sustainabilitytelemetry|c:\windows\system32\ecoscoretask.dll
+04|\microsoft\windows\sysmain\hybriddrivecacheprepopulate|c:\windows\system32\sysmain.dll
+04|\microsoft\windows\sysmain\hybriddrivecacherebalance|c:\windows\system32\sysmain.dll
+04|\microsoft\windows\sysmain\respristaticdbsync|c:\windows\system32\sysmain.dll
+04|\microsoft\windows\sysmain\wsswapassessmenttask|c:\windows\system32\rundll32.exe sysmain.dll,pfsvwsswapassessmenttask
+04|\microsoft\windows\systemrestore\sr|c:\windows\system32\rundll32.exe \d srrstr.dll,executescheduledsppcreation
+04|\microsoft\windows\systemrestore\sr|c:\windows\system32\srtasks.exe executescheduledsppcreation
+04|\microsoft\windows\task manager\interactive|c:\windows\system32\wdc.dll
+04|\microsoft\windows\taskscheduler\idle maintenance|c:\windows\system32\msched.dll
+04|\microsoft\windows\taskscheduler\idle maintenance|cmd
+04|\microsoft\windows\taskscheduler\maintenance configurator|c:\windows\system32\msched.dll
+04|\microsoft\windows\taskscheduler\maintenance configurator|cmd
+04|\microsoft\windows\taskscheduler\manual maintenance|c:\windows\system32\msched.dll
+04|\microsoft\windows\taskscheduler\manual maintenance|cmd
+04|\microsoft\windows\taskscheduler\regular maintenance|c:\windows\system32\msched.dll
+04|\microsoft\windows\taskscheduler\regular maintenance|cmd
+04|\microsoft\windows\tcpip\ipaddressconflict1|c:\windows\system32\rundll32.exe ndfapi.dll,ndfrundllduplicateipoffendingsystem
+04|\microsoft\windows\tcpip\ipaddressconflict2|c:\windows\system32\rundll32.exe ndfapi.dll,ndfrundllduplicateipdefendingsystem
+04|\microsoft\windows\textservicesframework\msctfmonitor|c:\windows\system32\msctfmonitor.dll
+04|\microsoft\windows\time synchronization\forcesynchronizetime|c:\windows\system32\timesynctask.dll
+04|\microsoft\windows\time synchronization\synchronizetime|c:\windows\system32\sc.exe start w32time task_started
+04|\microsoft\windows\time zone\synchronizetimezone|c:\windows\system32\tzsync.exe
+04|\microsoft\windows\tpm\tpm-hascertretr|c:\windows\system32\tpmtasks.dll
+04|\microsoft\windows\tpm\tpm-maintenance|c:\windows\system32\tpmtasks.dll
+04|\microsoft\windows\tpm\tpm-preattestationhealthcheck|c:\windows\system32\tpmtasks.dll
+04|\microsoft\windows\unp\runupdatenotificationmgr|c:\windows\system32\unp\updatenotificationmgr.exe
+04|\microsoft\windows\updateorchestrator\report policies|c:\windows\system32\usoclient.exe reportpolicies
+04|\microsoft\windows\updateorchestrator\schedule maintenance work|c:\windows\system32\usoclient.exe startmaintenancework
+04|\microsoft\windows\updateorchestrator\schedule scan static task|c:\windows\system32\usoclient.exe startscan
+04|\microsoft\windows\updateorchestrator\schedule scan|c:\windows\system32\usoclient.exe startscan
+04|\microsoft\windows\updateorchestrator\schedule wake to work|c:\windows\system32\usoclient.exe startwork
+04|\microsoft\windows\updateorchestrator\schedule work|c:\windows\system32\usoclient.exe startwork
+04|\microsoft\windows\updateorchestrator\start oobe expedite work|c:\windows\system32\usoclient.exe startwork
+04|\microsoft\windows\updateorchestrator\startoobeappsscan_licenseaccepted|c:\windows\system32\usoclient.exe startoobeappsscan
+04|\microsoft\windows\updateorchestrator\startoobeappsscanafterupdate|c:\windows\system32\usoclient.exe startoobeappsscanafterupdate
+04|\microsoft\windows\updateorchestrator\uieorchestrator|c:\windows\system32\uieorchestratorstub.exe \sendheartbeat
+04|\microsoft\windows\updateorchestrator\updatemodeltask|c:\windows\system32\usoclient.exe startmodelupdates
+~04|\microsoft\windows\updateorchestrator\uso_uxbroker|c:\windows\system32\musnotification.exe
+04|\microsoft\windows\updateorchestrator\uus failover task|c:\windows\system32\mlenginestub.exe handleuusfailoverevaluationsignalfromwnf
+04|\microsoft\windows\upnp\upnphostconfig|sc.exe config upnphost start= auto
+04|\microsoft\windows\usageandqualityinsights\usageandqualityinsights-maintenancetask|c:\windows\system32\microsoft.data.usageandqualityinsights.maintenancetask.exe
+04|\microsoft\windows\usb\usb-notifications|c:\windows\system32\usbtask.dll
+04|\microsoft\windows\user profile service\hiveuploadtask|{ba677074-762c-444b-94c8-8c83f93f6605} (clsid inconnu)
+04|\microsoft\windows\waasmedic\performremediation|{72566e27-1abb-4eb3-b4f0-eb431cb1cb32} (clsid inconnu)
+04|\microsoft\windows\wcm\wifitask|c:\windows\system32\wifitask.exe
+04|\microsoft\windows\wdi\resolutionhost|c:\windows\system32\wdi.dll
+04|\microsoft\windows\windows activation technologies\validationtaskdeadline|c:\windows\system32\schtasks.exe \run \i \tn \microsoft\windows\windows activation technologies\validationtask
+~04|\microsoft\windows\windows activation technologies\validationtask|c:\windows\system32\wat\watadminsvc.exe \run
+04|\microsoft\windows\windows defender\windows defender cache maintenance|c:\program files\windows defender\mpcmdrun.exe -idletask -taskname wdcachemaintenance
+04|\microsoft\windows\windows defender\windows defender cache maintenance|c:\programdata\microsoft\windows defender\platform\*\mpcmdrun.exe -idletask -taskname wdcachemaintenance
+04|\microsoft\windows\windows defender\windows defender cleanup|c:\program files\windows defender\mpcmdrun.exe -idletask -taskname wdcleanup
+04|\microsoft\windows\windows defender\windows defender cleanup|c:\programdata\microsoft\windows defender\platform\*\mpcmdrun.exe -idletask -taskname wdcleanup
+04|\microsoft\windows\windows defender\windows defender scheduled scan|c:\program files\windows defender\mpcmdrun.exe scan -schedulejob
+04|\microsoft\windows\windows defender\windows defender scheduled scan|c:\programdata\microsoft\windows defender\platform\*\mpcmdrun.exe scan -schedulejob -scantrigger 55 -idlescheduledjob
+04|\microsoft\windows\windows defender\windows defender verification|c:\program files\windows defender\mpcmdrun.exe -idletask -taskname wdverification
+04|\microsoft\windows\windows defender\windows defender verification|c:\programdata\microsoft\windows defender\platform\*\mpcmdrun.exe -idletask -taskname wdverification
+04|\microsoft\windows\windows error reporting\queuereporting|c:\windows\system32\wermgr.exe -queuereporting
+04|\microsoft\windows\windows error reporting\queuereporting|c:\windows\system32\wermgr.exe -upload
+04|\microsoft\windows\windows filtering platform\bfeonservicestarttypechange|c:\windows\system32\rundll32.exe bfe.dll,bfeonservicestarttypechange
+04|\microsoft\windows\windows media sharing\updatelibrary|c:\program files\windows media player\wmpnscfg.exe
+04|\microsoft\windows\windows subsystem for linux\aptpackageindexupdate|cmd
+04|\microsoft\windows\windowsai\clicktodo\modelcachingidle|c:\windows\system32\shellconfigtask.dll
+04|\microsoft\windows\windowsai\clicktodo\modelcachinglimit|c:\windows\system32\shellconfigtask.dll
+04|\microsoft\windows\windowsai\clicktodo\modelcachingupdate|c:\windows\system32\shellconfigtask.dll
+04|\microsoft\windows\windowsai\recall\initialconfiguration|c:\windows\system32\shellconfigtask.dll
+04|\microsoft\windows\windowsai\recall\policyconfiguration|c:\windows\system32\shellconfigtask.dll
+04|\microsoft\windows\windowsai\settings\initialconfiguration|c:\windows\system32\settingsconfigtask.dll
+04|\microsoft\windows\windowsbackup\confignotification|c:\windows\system32\sdclt.exe \confignotification
+04|\microsoft\windows\windowsbackup\confignotification|c:\windows\system32\sdclt.exe \confignotification \firsttime
+04|\microsoft\windows\windowscolorsystem\calibration loader|c:\windows\system32\mscms.dll
+04|\microsoft\windows\windowsupdate\auscheduledinstall|{f3b4e234-7a68-4e43-b813-e4ba55a065f6} (clsid inconnu)
+04|\microsoft\windows\windowsupdate\ausessionconnect|{784e29f4-5ebe-4279-9948-1e8fe941646d} (clsid inconnu)
+04|\microsoft\windows\windowsupdate\automatic app update|{00000000-0000-0000-0000-000000000000} (clsid inconnu)
+04|\microsoft\windows\windowsupdate\refresh group policy cache|c:\windows\system32\updatepolicy.dll
+04|\microsoft\windows\windowsupdate\scheduled start|c:\windows\system32\sc.exe start wuauserv
+04|\microsoft\windows\windowsupdate\sihboot|c:\windows\system32\sihclient.exe \boot
+04|\microsoft\windows\wininet\cachetask|c:\windows\system32\wininet.dll
+04|\microsoft\windows\wlansvc\cdssync|c:\windows\system32\wificloudstore.dll
+04|\microsoft\windows\wlansvc\moprofilemanagement|c:\windows\system32\wlanmediamanager.dll
+04|\microsoft\windows\wof\wim-hash-management|c:\windows\system32\woftasks.dll
+04|\microsoft\windows\wof\wim-hash-validation|c:\windows\system32\woftasks.dll
+04|\microsoft\windows\work folders\work folders logon synchronization|c:\windows\system32\workfoldersshell.dll
+04|\microsoft\windows\work folders\work folders maintenance work|c:\windows\system32\workfoldersshell.dll
+04|\microsoft\windows\workplace join\automatic-device-join|c:\windows\system32\dsregcmd.exe $(arg0) $(arg1) $(arg2)
+04|\microsoft\windows\workplace join\device-sync|c:\windows\system32\dsregtask.dll
+04|\microsoft\windows\workplace join\recovery-check|c:\windows\system32\dsregcmd.exe \checkrecovery
+04|\microsoft\windows\ws\badge update|c:\windows\winstore\winstoreui.dll
+04|\microsoft\windows\ws\badge update|{00ccddf6-5107-424d-853d-3907ae5502dc} (clsid inconnu)
+04|\microsoft\windows\ws\license validation|rundll32.exe wsclient.dll,wsptlr licensing
+04|\microsoft\windows\ws\sync licenses|c:\windows\winstore\winstoreui.dll
+04|\microsoft\windows\ws\sync licenses|{10f591be-3c84-418a-86dd-baa002e2f36e} (clsid inconnu)
+04|\microsoft\windows\ws\wsrefreshbannedappslisttask|rundll32.exe wsclient.dll,refreshbannedappslist
+04|\microsoft\windows\ws\wstask|c:\windows\system32\wsservice.dll
+04|\microsoft\windows\ws\wstask|{e52c9a25-f3e8-49e4-baa7-fad0ef620129} (clsid inconnu)
+04|\microsoft\windows\wwansvc\notificationtask|c:\windows\system32\wifitask.exe wwan
+04|\microsoft\windows\wwansvc\oobediscovery|c:\windows\system32\mbmediamanager.dll
+04|\microsoft\xblgamesave\xblgamesavetask|c:\windows\system32\xblgamesavetask.exe standby
+04|\microsoftedgeupdatetaskmachinecore{*}|c:\program files (x86)\microsoft\edgeupdate\microsoftedgeupdate.exe \c
+04|\microsoftedgeupdatetaskmachineua{*}|c:\program files (x86)\microsoft\edgeupdate\microsoftedgeupdate.exe \ua \installsource scheduler
+05|appmon|appmon.dll
+05|bootexecute|autocheck autochk *
+01|disable ssl3|c:\windows\system32\ie4uinit.exe -disablessl3
+01|enable tls1.1 and 1.2|c:\windows\system32\ie4uinit.exe -enabletls
+05|kerberos|kerberos.dll
+05|livessp|livessp.dll
+05|local port|localspl.dll
+01|microsoft edge|c:\program files (x86)\microsoft\edge\application\*\installer\setup.exe --configure-user-settings --verbose-logging --system-level
+01|microsoft edge|c:\program files (x86)\microsoft\edge\application\*\installer\setup.exe --configure-user-settings --verbose-logging --system-level --msedge --channel=stable
+05|microsoft shared fax monitor|fxsmon.dll
+01|microsoft windows media player|c:\windows\system32\unregmp2.exe \firstlogon
+01|microsoft windows media player|c:\windows\system32\unregmp2.exe \firstlogon \shortcuts \regbrowsers \resetmui
+01|microsoft windows media player|c:\windows\system32\unregmp2.exe \showwmp
+01|microsoft windows|c:\program files\windows mail\winmail.exe ocinstalluserconfigoe
+05|msv1_0|msv1_0.dll
+05|pku2u|pku2u.dll
+05|scecli|scecli.dll
+05|schannel|schannel.dll
+05|setupexecute|setupcl.exe
+05|standard tcp/ip port|tcpmon.dll
+01|themes setup|\userinstall
+01|themes setup|c:\windows\system32\regsvr32.exe \s \n \i:\userinstall c:\windows\system32\themeui.dll
+05|tspkg|tspkg.dll
+05|usb monitor|usbmon.dll
+05|virtual port monitor|virtualmon.dll
+05|wdigest|wdigest.dll
+01|web platform customizations|c:\windows\system32\ie4uinit.exe -userconfig
+05|webcheck|{e6fb5e20-de35-11cf-9c87-00aa005127ed} (clsid inconnu)
+01|windows desktop update|regsvr32.exe \s \n \i:u c:\windows\system32\shell32.dll
+01|windows desktop update|regsvr32.exe \s \n \i:u shell32.dll
+01|windows desktop update|u
+05|wsd port|apmon.dll
+05|wsd port|wsdmon.dll
+01|{*}|c:\windows\system32\rundll32.exe c:\windows\system32\mscories.dll,install
+01|{*}|c:\windows\syswow64\rundll32.exe c:\windows\syswow64\mscories.dll,install
+04|\softlanding\*\actioncenterrefreshforexpirationtask-{*}|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)
+04|\softlanding\*\softlandingcreativemanagementtask|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)
+04|\softlanding\*\softlandingrefreshforexpirationtask-{*}|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)

@@ -1,0 +1,15 @@
+[package]
+name = "offdiag"
+version = "0.3.0"
+edition = "2024"
+description = "Diagnostic hors ligne d'un Windows à l'arrêt : tout ce qui démarre ou s'accroche au système, et corrections choisies"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+hive = { version = "0.3.0", path = "../hive" }
+regsnapdb = { version = "0.3.0", path = "../regsnapdb" }
+serde_json = "1"
+
+[[bin]]
+name = "offdiag"
+path = "src/main.rs"

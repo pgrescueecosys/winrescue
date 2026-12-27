@@ -1,0 +1,13 @@
+[package]
+name = "regsnap-cli"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+regsnapdb = { version = "0.3.0", path = "../regsnapdb" }
+
+# binaire « regsnap » (nom d'usage), le paquet cargo garde le nom regsnap-cli
+[[bin]]
+name = "regsnap"
+path = "src/main.rs"

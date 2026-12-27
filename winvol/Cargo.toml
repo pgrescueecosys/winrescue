@@ -1,0 +1,9 @@
+[package]
+name = "winvol"
+version = "0.3.0"
+edition = "2024"
+description = "Identifie un volume Windows avant de le monter ou d'y écrire"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+fsprobe = { path = "../cloneur/fsprobe" }

@@ -1,0 +1,35 @@
+hive-cli <ruche> <commande> [args]   [--no-backup] [--remount] [--force]
+
+Comptes (SAM) — <cible> = RID (500 / 0x1f4) ou nom de compte :
+  list                     liste les comptes
+  members [alias-rid]      membres d'un alias (défaut : Administrateurs 0x220)
+  enable-admin             active l'Administrateur intégré (RID 500)
+  enable  <cible>          active un compte
+  disable <cible>          désactive un compte
+  unlock  <cible>          déverrouille un compte
+  blank   <cible>          blanchit le mot de passe
+  promote <cible>          ajoute aux Administrateurs
+  demote  <cible>          retire des Administrateurs
+
+Registre (toute ruche) — <chemin> séparé par \ ou / depuis la racine :
+  ls      <chemin>                        liste sous-clés et valeurs
+  search  <terme>                         recherche (chemins, noms, texte)
+  mkkey   <chemin-parent> <nom>           crée une sous-clé
+  rmkey   <chemin-parent> <nom>           supprime une sous-clé (vide)
+  addval  <chemin-cle> <nom> <type> <valeur>   crée une valeur
+  setval  <chemin-cle> <nom> <type> <valeur>   modifie une valeur existante
+  delval  <chemin-cle> <nom>              supprime une valeur
+  <type> = sz | dword | binary
+    sz     : texte          (ex. "mon texte")
+    dword  : nombre         (ex. 1  ou  0x1f4)
+    binary : hexa           (ex. "01 02  ff")
+
+Divers :
+  repair                   referme une ruche laissée ouverte par une coupure (après ses journaux)
+  diff <autre-ruche>       différences (courante vs autre, ex. un .bak)
+
+Options :
+  --no-backup              écrit sans créer de .bak (sinon backup horodaté auto)
+  --remount                disque en lecture seule : le passe en écriture le temps de l'opération
+  --force-mount            pareil, même si le disque est marqué « mal refermé »
+  --force                  écrit même sur une ruche mal refermée dont les journaux sont perdus

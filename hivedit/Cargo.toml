@@ -1,0 +1,11 @@
+[package]
+name = "hivedit"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+eframe = "0.38.1"
+hive = { version = "0.3.0", path = "../hive" }
+regsnapdb = { version = "0.3.0", path = "../regsnapdb" }
+rfd = "0.18.0"

@@ -1,0 +1,9 @@
+[package]
+name = "blkcopy"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[lib]
+# Moteur de copie tolérant aux erreurs, façon ddrescue. Zéro dépendance.
+# Destiné à être partagé (cloneur aujourd'hui, outil de carving/imagerie demain).

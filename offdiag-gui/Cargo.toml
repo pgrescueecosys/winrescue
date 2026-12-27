@@ -1,0 +1,11 @@
+[package]
+name = "offdiag-gui"
+version = "0.3.0"
+edition = "2024"
+description = "Fenêtre d'offdiag : diagnostic hors ligne d'un Windows à l'arrêt, et corrections choisies"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+eframe = "0.38.1"
+offdiag = { version = "0.3.0", path = "../offdiag" }
+rfd = "0.18.0"

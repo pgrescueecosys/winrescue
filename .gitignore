@@ -1,0 +1,11 @@
+/target
+# jamais de registre dans le dépôt : empreintes de mots de passe et clés de produit
+*.db
+*.db-shm
+*.db-wal
+*.hiv
+*.bak
+NTUSER.DAT*
+regsnap.conf
+offdiag-backup/
+cloneur-travail/

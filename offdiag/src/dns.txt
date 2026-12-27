@@ -1,0 +1,66 @@
+# Serveurs DNS connus : adresse, espace, nom. Une ligne par adresse, IPv4 ou IPv6.
+# N'y mettre que des adresses vérifiées chez l'éditeur ou sur plusieurs sources :
+# un serveur de cette liste n'est plus signalé.
+
+# publics
+1.1.1.1 Cloudflare
+1.0.0.1 Cloudflare
+1.1.1.2 Cloudflare (sécurité)
+1.0.0.2 Cloudflare (sécurité)
+1.1.1.3 Cloudflare (famille)
+1.0.0.3 Cloudflare (famille)
+2606:4700:4700::1111 Cloudflare
+2606:4700:4700::1001 Cloudflare
+2606:4700:4700::1112 Cloudflare (sécurité)
+2606:4700:4700::1002 Cloudflare (sécurité)
+2606:4700:4700::1113 Cloudflare (famille)
+2606:4700:4700::1003 Cloudflare (famille)
+8.8.8.8 Google
+8.8.4.4 Google
+2001:4860:4860::8888 Google
+2001:4860:4860::8844 Google
+9.9.9.9 Quad9
+149.112.112.112 Quad9
+9.9.9.10 Quad9 (sans filtre)
+9.9.9.11 Quad9
+149.112.112.11 Quad9
+2620:fe::fe Quad9
+2620:fe::9 Quad9
+2620:fe::10 Quad9 (sans filtre)
+2620:fe::11 Quad9
+208.67.222.222 OpenDNS
+208.67.220.220 OpenDNS
+208.67.222.220 OpenDNS
+208.67.220.222 OpenDNS
+2620:119:35::35 OpenDNS
+2620:119:53::53 OpenDNS
+208.67.222.123 OpenDNS (famille)
+208.67.220.123 OpenDNS (famille)
+2620:119:35::123 OpenDNS (famille)
+2620:119:53::123 OpenDNS (famille)
+94.140.14.14 AdGuard
+94.140.15.15 AdGuard
+94.140.14.15 AdGuard (famille)
+94.140.15.16 AdGuard (famille)
+2a10:50c0::ad1:ff AdGuard
+2a10:50c0::ad2:ff AdGuard
+185.228.168.9 CleanBrowsing (sécurité)
+185.228.169.9 CleanBrowsing (sécurité)
+185.228.168.10 CleanBrowsing (adulte)
+185.228.169.11 CleanBrowsing (adulte)
+76.76.2.0 Control D
+76.76.10.0 Control D
+194.242.2.2 Mullvad
+2a07:e340::2 Mullvad
+80.67.169.12 FDN
+80.67.169.40 FDN
+
+# opérateurs français
+80.10.246.2 Orange
+80.10.246.129 Orange
+212.27.40.240 Free
+212.27.40.241 Free
+109.0.66.10 SFR
+109.0.66.20 SFR
+194.158.122.10 Bouygues Telecom
+194.158.122.15 Bouygues Telecom

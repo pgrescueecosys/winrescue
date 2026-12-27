@@ -1,0 +1,15 @@
+[package]
+name = "cloneur-gui"
+version = "0.3.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+executor = { path = "../executor" }
+serde_json = "1"
+# Boîtes « Ouvrir / Enregistrer » (portail xdg, comme hivedit).
+rfd = "0.18.0"
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard"] }
+# Polices de symboles intégrées au binaire : sur un live minimal, pas de police emoji
+# système, et le rendu par défaut d'egui afficherait des carrés vides.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
