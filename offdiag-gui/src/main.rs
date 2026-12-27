@@ -12,7 +12,8 @@ use offdiag::alert::{Level, overall};
 use offdiag::capture::{self, Shot};
 use offdiag::disk::{self, FileInfo};
 use offdiag::fix::{self, Choice, Outcome, Plan, Session};
-use offdiag::{CATS, OFF, UNCHANGED, Disk, Item, Machine, Report, View, mark, sign};
+use offdiag::since::{self, Since};
+use offdiag::{CATS, GONE, OFF, UNCHANGED, Disk, Item, Machine, Report, View, mark, sign};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -52,7 +53,16 @@ fn main() -> eframe::Result {
 
 /// Capture examinée, et toutes celles de la même base ; `None` : un disque.
 type Shots = Option<(Shot, Vec<Shot>)>;
-type ScanResult = Result<(Report, Disk, Vec<Session>, Shots), String>;
+type ScanResult = Result<Scanned, String>;
+
+struct Scanned {
+    report: Report,
+    disk: Disk,
+    sessions: Vec<Session>,
+    shots: Shots,
+    /// La comparaison demandée n'a pas pu se faire : le rapport reste bon.
+    no_past: Option<String>,
+}
 
 /// Examen en arrière-plan (un disque lent peut prendre plusieurs secondes).
 struct Job {
@@ -90,11 +100,16 @@ struct Todo {
     load_list: bool,
 }
 
+/// Capture de comparaison demandée : la base, et le numéro s'il est choisi.
+type Against = Option<(PathBuf, Option<i64>)>;
+
 #[derive(Clone)]
 enum Row {
     Head { id: &'static str, label: String, hint: &'static str },
     /// Ligne du rapport ; `first` : dans le groupe « À regarder d'abord ».
     Line { idx: usize, first: bool },
+    /// Ligne de la capture de comparaison qui n'existe plus.
+    Gone(usize),
 }
 
 #[derive(Default)]
@@ -105,6 +120,8 @@ struct App {
     job: Option<Job>,
     done: Option<Done>,
     view: View,
+    /// « Quoi de neuf depuis » : gardé quand on relance.
+    past: Against,
     filter: String,
     folded: HashSet<&'static str>,
     sel: Option<usize>,
@@ -146,12 +163,21 @@ impl App {
             self.choices.clear();
             (self.offer_force, self.force) = (false, false);
             self.nav = nav::Nav::default();
+            self.past = None;
         }
+        if self.past.is_none() && self.view == View::News {
+            self.view = View::Normal;
+        }
+        let past = self.past.clone();
         let (tx, rx) = channel();
         let d = dir.clone();
         std::thread::spawn(move || {
             let r = if capture::is_db(&d) { Machine::open_capture(&d, snap) } else { Machine::open(&d) };
-            let r = r.map(|m| (offdiag::scan(&m), m.disk(), fix::sessions(&m), m.capture.map(|c| (c.shot, c.all))));
+            let r = r.map(|m| {
+                let mut report = offdiag::scan(&m);
+                let no_past = past.and_then(|(base, n)| since::compare_with(&mut report, &m, &base, n).err());
+                Scanned { report, disk: m.disk(), sessions: fix::sessions(&m), no_past, shots: m.capture.map(|c| (c.shot, c.all)) }
+            });
             let _ = tx.send(r);
         });
         self.job = Some(Job { dir, started: Instant::now(), rx });
@@ -174,7 +200,11 @@ impl App {
         (self.done, self.sel, self.file) = (None, None, None);
         self.movable.clear();
         match r {
-            Ok((report, disk, sessions, shots)) => {
+            Ok(Scanned { report, disk, sessions, shots, no_past }) => {
+                if let Some(e) = no_past {
+                    (self.past, self.view) = (None, View::Normal);
+                    self.result = Some(("Comparaison impossible".into(), e, false));
+                }
                 let ok: HashSet<String> = report.items.iter().filter(|i| i.fix.possible()).map(fix::key).collect();
                 self.choices.retain(|c| ok.contains(&c.key));
                 self.done = Some(Done { dir, report, disk, sessions, shots });
@@ -316,6 +346,63 @@ impl App {
         }
     }
 
+    /// Compare à la capture `n` de `base` ; `None` : offdiag choisit la dernière d'avant.
+    fn since(&mut self, base: PathBuf, n: Option<i64>) {
+        let Some((dir, cur)) = self.done.as_ref().map(|d| (d.dir.clone(), d.shots.as_ref().map(|s| s.0.id))) else { return };
+        self.past = Some((base, n));
+        self.view = View::News;
+        self.open_at(dir, cur);
+    }
+
+    fn pick_since(&mut self) {
+        let mut dlg = rfd::FileDialog::new().set_title("Base de captures de ce PC").add_filter("captures regsnap", &["db"]);
+        let near = self.past.as_ref().map(|p| &p.0).or(self.done.as_ref().filter(|d| d.shots.is_some()).map(|d| &d.dir));
+        if let Some(d) = near.and_then(|p| p.parent()) {
+            dlg = dlg.set_directory(d);
+        }
+        if let Some(p) = dlg.pick_file() {
+            self.since(p, None);
+        }
+    }
+
+    /// Capture à laquelle on compare, le moyen d'en changer, et le compte des nouveautés.
+    fn past_line(&mut self, ui: &mut egui::Ui) {
+        let Some(p) = self.done.as_ref().and_then(|d| d.report.past.as_ref()) else { return };
+        let (mut go, mut stop) = (None, false);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Quoi de neuf depuis").strong());
+            ui.add_enabled_ui(self.job.is_none() && self.work.is_none(), |ui| {
+                egui::ComboBox::from_id_salt("depuis").width((ui.available_width() - 160.0).clamp(200.0, 800.0)).selected_text(&p.label).show_ui(ui, |ui| {
+                    for s in p.all.iter().rev() {
+                        if ui.selectable_label(s.id == p.id, &s.label).clicked() && s.id != p.id {
+                            go = Some(s.id);
+                        }
+                    }
+                });
+                stop = ui.button("Ne plus comparer").clicked();
+            });
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.label(p.summary());
+            if p.old_alerts > 0 && self.view == View::News {
+                ui.colored_label(ORANGE, format!("{} alerte(s) déjà là à l'époque : voir « les alertes »", p.old_alerts));
+            }
+        });
+        for n in &p.notes {
+            ui.colored_label(ORANGE, format!("[!] {n}"));
+        }
+        if let Some(n) = go && let Some((base, _)) = self.past.clone() {
+            self.since(base, Some(n));
+        } else if stop {
+            self.past = None;
+            self.view = View::Normal;
+            if let Some(d) = self.done.as_mut() {
+                d.report.past = None;
+                d.report.items.iter_mut().for_each(|i| i.since = Since::None);
+            }
+        }
+    }
+
     fn export(&mut self) {
         let Some(d) = &self.done else { return };
         let name = if d.report.computer.is_empty() { "offdiag.txt".into() } else { format!("offdiag-{}.txt", d.report.computer) };
@@ -336,7 +423,7 @@ impl App {
             .items
             .iter()
             .enumerate()
-            .filter(|(_, i)| hit(i))
+            .filter(|(_, i)| hit(i) && (self.view != View::News || i.news()))
             .filter_map(|(n, i)| Some((overall(&i.alerts).filter(|l| *l > Level::Info)?, n)))
             .collect();
         first.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -349,7 +436,9 @@ impl App {
         for c in CATS {
             let total = r.items.iter().filter(|i| i.cat == c).count();
             let its: Vec<usize> = (0..r.items.len()).filter(|&n| r.items[n].cat == c && self.view.shows(&r.items[n]) && hit(&r.items[n])).collect();
-            if its.is_empty() && (self.view == View::Alerts || !f.is_empty()) {
+            let past = r.past.as_ref().filter(|_| self.view != View::Alerts);
+            let gone: Vec<usize> = past.iter().flat_map(|p| p.gone.iter().enumerate()).filter(|(_, i)| i.cat == c && hit(i)).map(|(n, _)| n).collect();
+            if its.is_empty() && gone.is_empty() && (matches!(self.view, View::Alerts | View::News) || !f.is_empty()) {
                 continue;
             }
             let n = if its.len() == total { total.to_string() } else { format!("{} sur {total}", its.len()) };
@@ -377,6 +466,12 @@ impl App {
                     out.push(Row::Head { id, label: format!("{UNCHANGED} ({})", same.len()), hint: "vérifié, rien à corriger" });
                     if !self.folded.contains(id) {
                         out.extend(same.into_iter().map(|idx| Row::Line { idx, first: false }));
+                    }
+                }
+                if !gone.is_empty() {
+                    out.push(Row::Head { id: GONE, label: format!("{GONE} ({})", gone.len()), hint: "était dans la capture, n'existe plus" });
+                    if !self.folded.contains(GONE) {
+                        out.extend(gone.into_iter().map(Row::Gone));
                     }
                 }
             }
@@ -484,12 +579,17 @@ impl App {
             }
         });
         self.shot_line(ui);
+        self.past_line(ui);
         let Some(d) = &self.done else { return };
         let count = |l| d.report.items.iter().filter(|i| overall(&i.alerts) == Some(l)).count();
         let (strong, warn) = (count(Level::Strong), count(Level::Warn));
         let hidden = d.report.items.iter().filter(|i| i.standard).count();
+        let (mut other, mut before) = (false, false);
         ui.horizontal(|ui| {
             ui.label("Montrer :");
+            if d.report.past.is_some() {
+                ui.selectable_value(&mut self.view, View::News, "les nouveautés").on_hover_text("seulement ce qui a changé depuis la capture");
+            }
             ui.selectable_value(&mut self.view, View::Normal, "l'essentiel").on_hover_text(format!("masque {hidden} composants Windows standard"));
             ui.selectable_value(&mut self.view, View::Alerts, "les alertes").on_hover_text("seulement les lignes ⚠");
             ui.selectable_value(&mut self.view, View::All, "tout").on_hover_text("composants Windows standard compris");
@@ -499,8 +599,22 @@ impl App {
             ui.colored_label(cs, format!("⚠⚠ {strong} suspect(s)"));
             ui.colored_label(cw, format!("⚠ {warn} à vérifier"));
             ui.weak(format!("sur {} éléments", d.report.items.len()));
+            ui.separator();
+            ui.add_enabled_ui(self.job.is_none() && self.work.is_none(), |ui| {
+                const HINT: &str = "ne montre que ce qui a changé depuis une capture regsnap de ce PC";
+                if d.shots.is_none() {
+                    other = ui.button("Quoi de neuf…").on_hover_text(HINT).clicked();
+                    return;
+                }
+                ui.menu_button("Quoi de neuf…", |ui| {
+                    before = ui.button("Depuis la capture précédente").clicked();
+                    other = ui.button("Depuis une autre base (.db)…").clicked();
+                    if before || other {
+                        ui.close();
+                    }
+                }).response.on_hover_text(HINT);
+            });
             if d.shots.is_none() {
-                ui.separator();
                 if ui.button("Navigation récente…").on_hover_text("téléchargements et sites visités, à la demande").clicked() {
                     self.nav.open = true;
                 }
@@ -508,6 +622,12 @@ impl App {
         });
         for g in &d.report.gaps {
             ui.colored_label(ORANGE, format!("[!] {g}"));
+        }
+        let dir = d.dir.clone();
+        if other {
+            self.pick_since();
+        } else if before {
+            self.since(dir, None);
         }
     }
 
@@ -523,7 +643,11 @@ impl App {
         });
         ui.separator();
         if rows.is_empty() {
-            ui.weak(if self.filter.trim().is_empty() { "aucune alerte" } else { "rien ne correspond au filtre" });
+            ui.weak(match self.view {
+                _ if !self.filter.trim().is_empty() => "rien ne correspond au filtre",
+                View::News => "rien de neuf depuis cette capture",
+                _ => "aucune alerte",
+            });
         }
         let row_h = ui.spacing().interact_size.y;
         let mut area = egui::ScrollArea::vertical().id_salt("lignes").auto_shrink([false, false]);
@@ -541,7 +665,7 @@ impl App {
                             let open = !self.folded.contains(id);
                             // sous-groupe d'une catégorie : en retrait
                             let off = label.starts_with(OFF);
-                            if off || label.starts_with(UNCHANGED) {
+                            if off || label.starts_with(UNCHANGED) || label.starts_with(GONE) {
                                 ui.add_space(20.0);
                             }
                             let mut toggle = ui.small_button(if open { "[-]" } else { "[+]" }).clicked();
@@ -551,6 +675,14 @@ impl App {
                             if toggle && !self.folded.remove(id) {
                                 self.folded.insert(id);
                             }
+                        });
+                    }
+                    Row::Gone(n) => {
+                        let Some(i) = r.past.as_ref().and_then(|p| p.gone.get(*n)) else { continue };
+                        ui.horizontal(|ui| {
+                            ui.add_space(28.0);
+                            let t = RichText::new(format!("disparu · {}   {}", title(i), i.command)).weak();
+                            ui.add(egui::Label::new(t).truncate()).on_hover_text(offdiag::line(i));
                         });
                     }
                     Row::Line { idx, first } => {
@@ -611,6 +743,11 @@ impl App {
                         Level::Info => (ui.visuals().text_color(), "·"),
                     };
                     ui.add(egui::Label::new(RichText::new(format!("{s} {}", a.why)).color(c)).wrap());
+                }
+            }
+            if d.report.past.is_some() {
+                for n in i.since_notes() {
+                    ui.add(egui::Label::new(RichText::new(format!("+ {n}")).color(GREEN)).wrap());
                 }
             }
             ui.add_space(6.0);
@@ -936,7 +1073,7 @@ impl eframe::App for App {
             egui::Panel::bottom("bas").show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label("Rapport :");
-                    if ui.button("Exporter TXT…").on_hover_text("ce qui est affiché en ce moment (essentiel, alertes ou tout), sans le filtre").clicked() {
+                    if ui.button("Exporter TXT…").on_hover_text("ce qui est affiché en ce moment (nouveautés, essentiel, alertes ou tout), sans le filtre").clicked() {
                         todo.export = true;
                     }
                     if ui.button("Copier").on_hover_text("pour le coller sur un forum").clicked() {
@@ -993,6 +1130,11 @@ fn short(i: &Item, first: bool) -> String {
     }
     if i.off() {
         t.push_str("désactivé · ");
+    }
+    match &i.since {
+        Since::New => t.push_str("nouveau · "),
+        Since::Changed(_) => t.push_str("modifié · "),
+        _ => {}
     }
     t.push_str(&title(i));
     if i.command != i.name {

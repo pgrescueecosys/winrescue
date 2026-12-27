@@ -68,6 +68,16 @@ impl Store {
         Ok(hive::build::build(keys, vals))
     }
 
+    /// Dernière écriture (FILETIME) dans SOFTWARE, SYSTEM et les ruches des comptes.
+    pub fn written(&self, snap: i64) -> R<u64> {
+        let t: Option<i64> = self.conn.query_row(
+            "SELECT max(mtime) FROM keys WHERE hive_id IN (SELECT id FROM hives WHERE snapshot_id=? AND (upper(name) IN ('SOFTWARE','SYSTEM') OR upper(name) LIKE 'NTUSER:%'))",
+            [snap],
+            |r| r.get(0),
+        )?;
+        Ok(t.unwrap_or(0) as u64)
+    }
+
     /// Petits fichiers gardés avec leur contenu ; `None` : capture d'avant cette possibilité, ou
     /// faite sur des ruches seules.
     pub fn text_files(&self, snap: i64) -> R<Option<Vec<(String, Vec<u8>)>>> {

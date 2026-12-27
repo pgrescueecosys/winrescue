@@ -15,6 +15,7 @@ mod dns;
 pub mod capture;
 mod files;
 pub mod progress;
+pub mod since;
 mod wmi;
 pub mod alert;
 pub mod disk;
@@ -110,6 +111,11 @@ pub struct Item {
     pub unchanged: bool,
     /// Comment retirer cette ligne, ou pourquoi on ne le propose pas.
     pub fix: Fix,
+    /// Fichier ou dossier (sans « C:\\ ») dont la présence dans une capture montre que la ligne
+    /// y était déjà, quand le registre ne le dit pas.
+    pub trace: Option<String>,
+    /// Par rapport à une capture d'avant, si on l'a demandé.
+    pub since: since::Since,
 }
 
 /// Le Windows examiné : ruches ouvertes et racine du volume.
@@ -133,6 +139,8 @@ pub struct Report {
     pub items: Vec<Item>,
     /// Ce qui n'a pas pu être examiné, et pourquoi.
     pub gaps: Vec<String>,
+    /// Comparaison à une capture d'avant.
+    pub past: Option<since::Past>,
 }
 
 pub use disk::Disk;
@@ -1682,6 +1690,7 @@ pub fn scan(m: &Machine) -> Report {
         },
         items,
         gaps,
+        past: None,
     }
 }
 
@@ -1705,6 +1714,8 @@ pub enum View {
     All,
     /// Seulement les lignes avec une alerte ⚠.
     Alerts,
+    /// Seulement ce qui a changé depuis la capture de comparaison.
+    News,
 }
 
 impl View {
@@ -1713,6 +1724,7 @@ impl View {
             View::All => true,
             View::Normal => !i.standard,
             View::Alerts => overall(&i.alerts).is_some_and(|l| l > Level::Info),
+            View::News => i.news(),
         }
     }
 }
@@ -1741,6 +1753,9 @@ pub fn line(i: &Item) -> String {
     for a in &i.alerts {
         s.push_str(&format!("       {} {}\n", if a.level == Level::Info { "·" } else { sign(Some(a.level)) }, a.why));
     }
+    for n in i.since_notes() {
+        s.push_str(&format!("       + {n}\n"));
+    }
     s
 }
 
@@ -1757,6 +1772,9 @@ pub const OFF: &str = "Désactivé : ne se lance pas";
 /// Titre du groupe des lignes `unchanged`.
 pub const UNCHANGED: &str = "Inchangé : réglages d'origine";
 
+/// Titre du groupe des lignes disparues.
+pub const GONE: &str = "Disparu depuis la capture";
+
 /// Rapport texte, lisible tel quel ou collé sur un forum.
 pub fn render_txt(r: &Report, view: View) -> String {
     let count = |l| r.items.iter().filter(|i| overall(&i.alerts) == Some(l)).count();
@@ -1772,6 +1790,12 @@ pub fn render_txt(r: &Report, view: View) -> String {
         s.push_str(&format!("Disque : {}\n", d.masked()));
     }
     s.push_str(&format!("Dossier : {}\n", r.source));
+    if let Some(p) = &r.past {
+        s.push_str(&format!("Comparé à : {}\n", p.label));
+        for n in &p.notes {
+            s.push_str(&format!("[!] {n}\n"));
+        }
+    }
     s.push_str("Cible : ✓ fichier présent · ✗ absent · ? invérifiable\n");
     s.push_str("Alertes : ⚠⚠ suspect · ⚠ à vérifier · simple indice, pas une preuve d'infection\n");
     for g in &r.gaps {
@@ -1782,10 +1806,17 @@ pub fn render_txt(r: &Report, view: View) -> String {
         View::Normal if hidden > 0 => " (masqués, --all pour les voir)\n",
         _ => "\n",
     });
-    if strong + warn > 0 && view != View::Alerts {
+    if let Some(p) = &r.past {
+        s.push_str(&format!("Depuis la capture : {}\n", p.summary()));
+        if view == View::News && p.old_alerts > 0 {
+            s.push_str(&format!("[!] {} alerte(s) déjà là à l'époque, non montrées ici : --alerts les montre\n", p.old_alerts));
+        }
+    }
+    let first = |i: &&Item| view != View::News || i.news();
+    if view != View::Alerts && r.items.iter().filter(first).any(|i| overall(&i.alerts).is_some_and(|l| l > Level::Info)) {
         s.push_str("\n== À REGARDER D'ABORD ==\n");
         for l in [Level::Strong, Level::Warn] {
-            for i in r.items.iter().filter(|i| overall(&i.alerts) == Some(l)) {
+            for i in r.items.iter().filter(first).filter(|i| overall(&i.alerts) == Some(l)) {
                 s.push_str(&format!("{:<2} {} - [{}] {}{}\n", sign(Some(l)), i.cat.code(), i.location, i.name, if i.off() { " (désactivé)" } else { "" }));
             }
         }
@@ -1796,7 +1827,8 @@ pub fn render_txt(r: &Report, view: View) -> String {
             .iter()
             .filter(|i| view.shows(i))
             .collect();
-        if its.is_empty() && view == View::Alerts {
+        let gone: Vec<&Item> = r.past.iter().filter(|_| view != View::Alerts).flat_map(|p| &p.gone).filter(|i| i.cat == c).collect();
+        if its.is_empty() && gone.is_empty() && matches!(view, View::Alerts | View::News) {
             continue;
         }
         let n = if its.len() == all.len() { all.len().to_string() } else { format!("{} sur {}", its.len(), all.len()) };
@@ -1816,6 +1848,13 @@ pub fn render_txt(r: &Report, view: View) -> String {
             s.push_str(&format!("  -- {} ({}) --\n", UNCHANGED, same.len()));
             for i in same {
                 s.push_str(&line(i));
+            }
+        }
+        if !gone.is_empty() {
+            s.push_str(&format!("  -- {GONE} ({}) --\n", gone.len()));
+            for i in gone {
+                // préfixe : une ligne disparue n'est pas à corriger
+                s.push_str(&format!("disparu : {}\n", fix::key(i)));
             }
         }
     }

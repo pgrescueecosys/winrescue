@@ -1,4 +1,5 @@
-//! Capture regsnap (`.db`) ouverte à la place d'un Windows : tout se lit, rien ne se modifie.
+//! Capture regsnap (`.db`) ouverte à la place d'un Windows. On peut y travailler : la base n'est
+//! jamais modifiée, les changements restent en mémoire et partent en fichier `.reg` (voir `export`).
 //! Ses ruches sont reconstruites en mémoire et portent un « chemin » qui commence par `\0`,
 //! qu'aucun système de fichiers n'accepte : elles ne peuvent pas être enregistrées par erreur.
 
@@ -7,7 +8,7 @@ use hive::{Hive, startup::Startup};
 use regsnapdb::Store;
 use std::path::{Path, PathBuf};
 
-pub(crate) const LOCKED: &str = "capture en lecture seule : rien n'est modifiable (offdiag prépare des corrections, regsnap les rejoue)";
+pub(crate) const LOCKED: &str = "la capture elle-même n'est jamais modifiée : exporte tes changements en .reg";
 
 pub(crate) struct Cap {
     db: PathBuf,
@@ -19,6 +20,11 @@ pub(crate) struct Cap {
 }
 
 impl Cap {
+    /// Capture examinée, telle que décrite dans sa base.
+    pub(crate) fn label(&self) -> String {
+        self.shots.iter().find(|s| s.0 == self.shot).map(|s| s.1.clone()).unwrap_or_default()
+    }
+
     fn read(&self, name: &str) -> Result<Hive, String> {
         Store::open_read(&self.db)
             .and_then(|db| db.hive(self.shot, name))
@@ -40,6 +46,10 @@ pub(crate) fn shown(p: &Path) -> String {
 pub(crate) enum Wait {
     Shot(PathBuf, Option<i64>),
     Hive(String),
+    /// Calcul du `.reg`.
+    Export,
+    /// Recherche des clés de produit.
+    Keys,
 }
 
 impl App {
@@ -57,6 +67,8 @@ impl App {
                         self.path = p;
                         self.load();
                     }
+                    Some((_, Wait::Export)) => self.prepare_export(),
+                    Some((_, Wait::Keys)) => self.read_keys(),
                     None => {}
                 }
                 ctx.request_repaint();
@@ -70,16 +82,34 @@ impl App {
         self.path.starts_with('\0')
     }
 
-    pub(crate) fn read_hive(&self) -> Result<Hive, String> {
-        match (self.path.strip_prefix('\0'), &self.cap) {
+    /// Ruche de capture que Windows interdit de toute façon à un `.reg` : lecture seule.
+    pub(crate) fn frozen(&self) -> bool {
+        self.locked() && regsnapdb::share::SECRET_HIVES.iter().any(|s| self.path[1..].eq_ignore_ascii_case(s))
+    }
+
+    /// Lit une ruche, du disque ou de la capture ouverte.
+    pub(crate) fn read_at(&self, path: &str) -> Result<Hive, String> {
+        match (path.strip_prefix('\0'), &self.cap) {
             (Some(name), Some(c)) => c.read(name),
-            _ => Hive::load(&self.path).map_err(|e| e.to_string()),
+            _ => Hive::load(path).map_err(|e| e.to_string()),
         }
+    }
+
+    /// Changements d'une capture ni exportés ni annulés : on ne les perd pas sans prévenir.
+    pub(crate) fn cap_busy(&mut self) -> bool {
+        let busy = self.cap.is_some() && !self.exported && self.pending();
+        if busy {
+            self.status = "cette capture a des changements : exporte-les en .reg, ou « Tout abandonner »".into();
+        }
+        busy
     }
 
     /// Ouvre la capture `shot` de cette base, ou la dernière.
     pub(crate) fn cap_open(&mut self, db: &Path, shot: Option<i64>) {
-        if self.dirty || self.st.as_ref().is_some_and(|s| s.dirty_count() > 0) {
+        if self.cap_busy() {
+            return;
+        }
+        if self.cap.is_none() && (self.dirty || self.st.as_ref().is_some_and(|s| s.dirty_count() > 0)) {
             self.status = "des modifications ne sont pas enregistrées : enregistre-les ou recharge d'abord".into();
             return;
         }
@@ -129,6 +159,10 @@ impl App {
             shot: info.id,
             shared: keep.is_some(),
         });
+        self.kept.clear();
+        self.loaded.clear();
+        (self.modified, self.dirty, self.exported) = (false, false, false);
+        self.keys = Default::default();
         self.users.clear();
         self.sel_user = None;
         self.sam_prompt = false;
@@ -140,30 +174,43 @@ impl App {
             self.load();
             if n != "SAM" && self.view == View::Comptes {
                 self.view = View::Registre;
-                self.prev_view = View::Registre;
             }
+            self.prev_view = View::Comptes; // l'onglet affiché rechargera sa ruche s'il en veut une autre
         }
         let what = keep.map_or("capture".into(), |k| format!("capture à partager ({})", k.without()));
-        self.status = format!("{what} · lecture seule · {}", self.hive_label());
+        self.status = format!("{what} · {}", self.hive_label());
         Ok(())
     }
 
     /// Ligne « Capture : » sous celle du Windows ; renvoie la capture choisie.
-    pub(crate) fn cap_bar(&self, ui: &mut eframe::egui::Ui) -> Option<(PathBuf, i64)> {
+    pub(crate) fn cap_bar(&mut self, ui: &mut eframe::egui::Ui) -> Option<(PathBuf, i64)> {
+        let (pending, mut export, mut drop) = (self.pending(), false, false);
         let c = self.cap.as_ref()?;
         let mut pick = None;
         ui.horizontal(|ui| {
             ui.label("Capture :");
             let cur = c.shots.iter().find(|s| s.0 == c.shot).map(|s| s.1.as_str()).unwrap_or_default();
-            eframe::egui::ComboBox::from_id_salt("shots").selected_text(cur).width(640.0).show_ui(ui, |ui| {
+            eframe::egui::ComboBox::from_id_salt("shots").selected_text(cur).width(600.0).show_ui(ui, |ui| {
                 for (id, label) in &c.shots {
                     if ui.selectable_label(*id == c.shot, label).clicked() && *id != c.shot {
                         pick = Some((c.db.clone(), *id));
                     }
                 }
             });
-            ui.colored_label(eframe::egui::Color32::from_rgb(120, 170, 230), "🔒 lecture seule").on_hover_text(LOCKED);
+            if !pending {
+                ui.colored_label(eframe::egui::Color32::from_rgb(120, 170, 230), "🔒 base jamais modifiée").on_hover_text(LOCKED);
+                return;
+            }
+            export = ui.button("Exporter en .reg…").on_hover_text("montre d'abord ce qu'il y aura dedans").clicked();
+            drop = ui.button("Tout abandonner").on_hover_text("oublie tous les changements et relit la capture").clicked();
         });
+        if export {
+            self.wait = Some((2, Wait::Export));
+        } else if drop {
+            let at = (c.db.clone(), c.shot);
+            self.exported = true;
+            pick = Some(at);
+        }
         pick
     }
 }

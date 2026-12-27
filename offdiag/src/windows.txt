@@ -698,5 +698,9 @@
 01|{*}|c:\windows\system32\rundll32.exe c:\windows\system32\mscories.dll,install
 01|{*}|c:\windows\syswow64\rundll32.exe c:\windows\syswow64\mscories.dll,install
 04|\softlanding\*\actioncenterrefreshforexpirationtask-{*}|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)
+04|\softlanding\*\actioncenterdeferraltask-{*}|{af28889e-b0fd-494c-9fb0-d3b058a96b34} (clsid inconnu)
+04|\softlanding\*\actioncentertriggertask-*-render-{*}|{f47d8c53-0b74-4a66-959d-367710ab1f84} (clsid inconnu)
 04|\softlanding\*\softlandingcreativemanagementtask|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)
+04|\softlanding\*\softlandingdeferraltask-{*}|{af28889e-b0fd-494c-9fb0-d3b058a96b34} (clsid inconnu)
+04|\softlanding\*\softlandingtriggertask-*-render-{*}|{f47d8c53-0b74-4a66-959d-367710ab1f84} (clsid inconnu)
 04|\softlanding\*\softlandingrefreshforexpirationtask-{*}|{f576b2f9-7850-4226-adb0-e5993fed4f02} (clsid inconnu)

@@ -7,11 +7,11 @@ use eframe::egui::{self, Color32, RichText};
 use hive::startup::{Entry, Kind, Place, Startup};
 use std::path::Path;
 
-const GREEN: Color32 = Color32::from_rgb(90, 190, 110);
-const RED: Color32 = Color32::from_rgb(225, 90, 80);
-const ORANGE: Color32 = Color32::from_rgb(220, 140, 0);
+pub(crate) const GREEN: Color32 = Color32::from_rgb(90, 190, 110);
+pub(crate) const RED: Color32 = Color32::from_rgb(225, 90, 80);
+pub(crate) const ORANGE: Color32 = Color32::from_rgb(220, 140, 0);
 
-fn short(s: &str, n: usize) -> String {
+pub(crate) fn short(s: &str, n: usize) -> String {
     if s.chars().count() <= n {
         s.to_string()
     } else {
@@ -120,10 +120,10 @@ pub(crate) fn view(app: &mut App, ui: &mut egui::Ui) {
     let dir = app.st.as_ref().map(|s| s.config.clone());
     let ro = dir.is_some_and(|d| app.mount.ro(&d));
 
-    let locked = app.cap.is_some();
+    let cap = app.cap.is_some();
     ui.horizontal(|ui| {
-        if locked {
-            return;
+        if cap {
+            return; // l'export se fait depuis la ligne de la capture
         }
         if app.st.is_some() && ui.button("Rouvrir").on_hover_text("relit les ruches (abandonne les changements non enregistrés)").clicked() {
             todo = Some(Do::Open(app.st_path.clone()));
@@ -178,12 +178,12 @@ pub(crate) fn view(app: &mut App, ui: &mut egui::Ui) {
         .small()
         .weak(),
     );
-    if locked {
+    if cap {
         ui.label(RichText::new("Capture : cibles non vérifiées ici (« ? »), offdiag le fait sur la même capture.").small().weak());
     } else if st.vol.is_none() {
         ui.colored_label(ORANGE, "Ruches copiées hors d'une installation : dossier Démarrage commun absent, cibles non vérifiables (« ? »).");
     }
-    ui.label(RichText::new("Les tâches planifiées et les services se lancent aussi au démarrage : ils sont dans offdiag.").small().weak());
+    ui.label(RichText::new("Les services se lancent aussi au démarrage (onglet Services), et les tâches planifiées (dans offdiag).").small().weak());
     ui.separator();
 
     let groups = account_bar(app, ui);
@@ -198,7 +198,7 @@ pub(crate) fn view(app: &mut App, ui: &mut egui::Ui) {
                     detail(app, ui, i, &e, &mut todo);
                 }
             } else {
-                ui.label(RichText::new(if locked { "Sélectionne une ligne pour le détail." } else { "Sélectionne une ligne pour le détail, modifier la commande ou supprimer l'entrée." }).weak());
+                ui.label(RichText::new("Sélectionne une ligne pour le détail, modifier la commande ou supprimer l'entrée.").weak());
             }
             if !app.st_log.is_empty() {
                 ui.separator();
@@ -255,9 +255,8 @@ pub(crate) fn view(app: &mut App, ui: &mut egui::Ui) {
                     let row = ui.horizontal(|ui| {
                         cell(ui, widths[0], &mut |ui| {
                             let mut on = e.enabled;
-                            let r = ui.add_enabled(e.can_toggle() && !locked, egui::Checkbox::without_text(&mut on));
+                            let r = ui.add_enabled(e.can_toggle(), egui::Checkbox::without_text(&mut on));
                             let r = match e.kind {
-                                _ if locked => r.on_disabled_hover_text("capture en lecture seule"),
                                 Kind::Winlogon => r.on_disabled_hover_text("Winlogon ne se désactive pas : on corrige la commande"),
                                 Kind::LoadRun => r.on_disabled_hover_text("ne se désactive pas : vide la commande pour l'empêcher de se lancer"),
                                 Kind::MsConfig => r.on_disabled_hover_text("mis de côté par msconfig : à réactiver depuis msconfig"),
@@ -306,6 +305,9 @@ pub(crate) fn view(app: &mut App, ui: &mut egui::Ui) {
 
     // ─── actions différées ───
     let Some(t) = todo else { return };
+    if matches!(t, Do::Toggle(..) | Do::SetCmd(_) | Do::Delete(_)) {
+        app.exported = false;
+    }
     let ent = |i: usize| app.st_entries.get(i).cloned();
     let res: Result<(), String> = match t {
         Do::Open(p) => {
@@ -376,7 +378,7 @@ fn detail(app: &mut App, ui: &mut egui::Ui, i: usize, e: &Entry, todo: &mut Opti
     if let Place::Folder { file, .. } = &e.place {
         ui.label(RichText::new(format!("fichier : {}", capture::shown(file))).small());
     }
-    if e.can_edit() && app.cap.is_none() {
+    if e.can_edit() {
         ui.add(egui::TextEdit::singleline(&mut app.st_cmd).desired_width(f32::INFINITY));
         ui.horizontal(|ui| {
             if ui
@@ -399,7 +401,7 @@ fn detail(app: &mut App, ui: &mut egui::Ui, i: usize, e: &Entry, todo: &mut Opti
     } else if !e.command.is_empty() {
         ui.label(RichText::new(&e.command).monospace());
     }
-    if e.can_delete() && app.cap.is_none() {
+    if e.can_delete() {
         ui.horizontal(|ui| {
             if !app.st_del_armed {
                 if ui.button("Supprimer l'entrée…").clicked() {

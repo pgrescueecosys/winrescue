@@ -383,6 +383,7 @@ fn firefox(name: &str, user: &str, prof: &Path, out: &mut Vec<Item>) {
         if place == "app-profile" && !file.is_empty() && real.is_none() {
             continue; // fichier retiré : Firefox effacera la fiche au prochain démarrage
         }
+        let trace = real.as_ref().map(|f| f.display().to_string());
         let fix = match real {
             _ if mozilla && signed >= 2 => Fix::no("fournie par Mozilla"),
             Some(f) if place == "app-profile" => Fix::new("mettre l'extension de côté : Firefox l'oublie au prochain démarrage, avec ses réglages", vec![Step::Quarantine(f)]),
@@ -397,6 +398,7 @@ fn firefox(name: &str, user: &str, prof: &Path, out: &mut Vec<Item>) {
             details,
             alerts,
             standard: mozilla && signed >= 2,
+            trace,
             fix,
             ..Default::default()
         });
@@ -546,6 +548,7 @@ fn chromium(name: &str, user: &str, prof: &Path, out: &mut Vec<Item>) {
         if place == 4 {
             details.push(("Dossier".into(), path.into()));
         }
+        let trace = base.as_ref().map(|b| b.display().to_string());
         let fix = match base {
             _ if opera => Fix::no("module d'Opera : il le réinstalle tout seul ; se masque dans les réglages d'Opera"),
             _ if matches!(place, 7 | 9) => Fix::no("retire d'abord le réglage qui l'impose (« ExtensionInstallForcelist » ou « ExtensionSettings »)"),
@@ -570,6 +573,7 @@ fn chromium(name: &str, user: &str, prof: &Path, out: &mut Vec<Item>) {
             state: if off { "extension désactivée" } else { "extension active" }.into(),
             details,
             standard: alerts.is_empty() && own,
+            trace,
             alerts,
             fix,
             ..Default::default()
@@ -858,6 +862,10 @@ pub(crate) fn items(m: &Machine, out: &mut Vec<Item>) {
         } else {
             chromium(&p.label, &p.user, &p.dir, out);
         }
+    }
+    // chemin tel qu'une capture l'écrit : sans la lettre du disque
+    for i in out.iter_mut().filter(|i| i.cat == C) {
+        i.trace = i.trace.take().and_then(|t| Some(Path::new(&t).strip_prefix(m.st.vol.as_ref()?).ok()?.to_string_lossy().replace('/', "\\")));
     }
     for b in &CHROMIUM {
         policies(m, b.name, b.policy, out);

@@ -52,6 +52,9 @@ fn records(page: &[u8]) -> Vec<&[u8]> {
     v
 }
 
+/// Emplacement affiché de ces lignes.
+pub(crate) const PLACE: &str = "Abonnement WMI";
+
 fn find(d: &[u8], pat: &[u8], from: usize) -> Option<usize> {
     d.get(from..)?.windows(pat.len()).position(|w| w == pat).map(|p| p + from)
 }
@@ -163,7 +166,7 @@ pub(crate) fn items(m: &Machine, out: &mut Vec<Item>, gaps: &mut Vec<String>) {
         }
         out.push(Item {
             cat: Cat::Hijacks,
-            location: "Abonnement WMI".into(),
+            location: PLACE.into(),
             name: s.name.clone(),
             command: if text.is_empty() { s.kind.clone() } else { text.chars().take(600).collect() },
             state: s.kind.clone(),

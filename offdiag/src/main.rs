@@ -11,6 +11,9 @@ Rapport (n'écrit rien sur le Windows) :
   --txt FICHIER   écrit le rapport dans un fichier
   --all           montre aussi les composants Windows standard
   --alerts        ne montre que les lignes ⚠
+  --since BASE.db ne montre que ce qui a changé depuis une capture regsnap de ce PC :
+                  la dernière prise avant, ou celle qu'on choisit avec BASE.db#N
+                  (avec --all ou --alerts : ces vues-là, nouveautés signalées)
 
 Navigation récente (vie privée : à voir avec le client ; jamais dans le rapport, rien n'est écrit) :
   --downloads     téléchargements : fichier, site, page d'où il vient
@@ -68,7 +71,7 @@ fn parse_args() -> Result<Args, String> {
     let mut it = std::env::args().skip(1);
     while let Some(x) = it.next() {
         match x.as_str() {
-            "--txt" | "--fix" | "--undo" | "--snap" | "--days" => {
+            "--txt" | "--fix" | "--undo" | "--snap" | "--days" | "--since" => {
                 let v = it.next().ok_or(format!("{x} : valeur manquante"))?;
                 a.opts.push((x, v));
             }
@@ -86,6 +89,9 @@ fn parse_args() -> Result<Args, String> {
     }
     if a.has("--apply") && a.opt("--fix").is_none() && a.opt("--undo").is_none() {
         return Err("--apply va avec --fix ou --undo".into());
+    }
+    if a.opt("--since").is_some() && (a.opt("--fix").is_some() || a.opt("--undo").is_some() || ["--history", "--list", "--downloads", "--sites", "--keys"].iter().any(|f| a.has(f))) {
+        return Err("--since va avec le rapport seul (--all, --alerts, --txt)".into());
     }
     let nav = a.has("--downloads") || a.has("--sites");
     if nav && (a.opt("--fix").is_some() || a.opt("--undo").is_some() || a.has("--history")) {
@@ -158,6 +164,15 @@ fn browsing(a: &Args, dir: &Path, base: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// « BASE.db#3 » : capture n° 3 ; sans numéro, au choix d'offdiag. Un fichier qui porte
+/// vraiment ce nom l'emporte.
+fn base_and_snap(s: &str) -> (&Path, Option<i64>) {
+    match s.rsplit_once('#') {
+        Some((b, n)) if !Path::new(s).exists() && n.parse::<i64>().is_ok() => (Path::new(b), n.parse().ok()),
+        _ => (Path::new(s), None),
+    }
+}
+
 fn run(a: &Args) -> Result<(), String> {
     let dir = Path::new(&a.dir);
     let base = offdiag::capture::is_db(dir);
@@ -179,9 +194,16 @@ fn run(a: &Args) -> Result<(), String> {
     }
     let done = watch();
     let m = if base { Machine::open_capture(dir, snap) } else { Machine::open(dir) };
-    let r = m.as_ref().ok().filter(|_| !a.has("--history") && a.opt("--undo").is_none()).map(offdiag::scan);
+    let r = m.as_ref().ok().filter(|_| !a.has("--history") && a.opt("--undo").is_none()).map(|m| {
+        let mut r = offdiag::scan(m);
+        if let Some((b, n)) = a.opt("--since").map(base_and_snap) {
+            offdiag::since::compare_with(&mut r, m, b, n)?;
+        }
+        Ok::<_, String>(r)
+    });
     done();
     let m = m?;
+    let r = r.transpose()?;
     if a.has("--history") {
         let v = fix::sessions(&m);
         if v.is_empty() {
@@ -263,6 +285,8 @@ fn run(a: &Args) -> Result<(), String> {
         View::All
     } else if a.has("--alerts") {
         View::Alerts
+    } else if r.past.is_some() {
+        View::News
     } else {
         View::Normal
     };
@@ -270,7 +294,7 @@ fn run(a: &Args) -> Result<(), String> {
     match a.opt("--txt") {
         Some(f) => {
             std::fs::write(f, &txt).map_err(|e| format!("erreur d'écriture {f} : {e}"))?;
-            println!("rapport écrit dans {f} ({} lignes)", r.items.len());
+            println!("rapport écrit dans {f} ({} lignes)", r.items.iter().filter(|i| view.shows(i)).count());
         }
         None => print!("{txt}"),
     }

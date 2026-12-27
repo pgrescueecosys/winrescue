@@ -180,15 +180,15 @@ fn now_filetime() -> u64 {
     (s + 11_644_473_600) * 10_000_000
 }
 
-fn sz(data: &[u8]) -> String {
+pub(crate) fn sz(data: &[u8]) -> String {
     utf16le(data).trim_end_matches('\0').to_string()
 }
 
-fn val<'a>(vals: &'a [crate::Value], name: &str) -> Option<&'a crate::Value> {
+pub(crate) fn val<'a>(vals: &'a [crate::Value], name: &str) -> Option<&'a crate::Value> {
     vals.iter().find(|v| v.name.eq_ignore_ascii_case(name))
 }
 
-fn get_values(h: &Hive, path: &[&str]) -> Vec<crate::Value> {
+pub(crate) fn get_values(h: &Hive, path: &[&str]) -> Vec<crate::Value> {
     h.resolve(path).and_then(|nk| h.values(&nk)).unwrap_or_default()
 }
 
@@ -208,7 +208,7 @@ fn ensure_key(h: &mut Hive, path: &[&str]) -> crate::Result<()> {
 }
 
 /// Écrit (crée ou remplace) une valeur.
-fn put_value(h: &mut Hive, path: &[&str], name: &str, vtype: u32, data: &[u8]) -> crate::Result<()> {
+pub(crate) fn put_value(h: &mut Hive, path: &[&str], name: &str, vtype: u32, data: &[u8]) -> crate::Result<()> {
     ensure_key(h, path)?;
     let nk = h.resolve(path)?;
     let existing = h.values(&nk)?.into_iter().find(|v| v.name.eq_ignore_ascii_case(name));
@@ -218,7 +218,7 @@ fn put_value(h: &mut Hive, path: &[&str], name: &str, vtype: u32, data: &[u8]) -
     }
 }
 
-fn del_value(h: &mut Hive, path: &[&str], name: &str) -> crate::Result<bool> {
+pub(crate) fn del_value(h: &mut Hive, path: &[&str], name: &str) -> crate::Result<bool> {
     let Ok(nk) = h.resolve(path) else { return Ok(false) };
     let Some(v) = h.values(&nk)?.into_iter().find(|v| v.name.eq_ignore_ascii_case(name)) else {
         return Ok(false);

@@ -24,6 +24,7 @@ mod edit;
 mod error;
 mod hive;
 pub mod install;
+pub mod keys;
 mod ops;
 pub mod paged;
 mod records;
@@ -33,7 +34,9 @@ pub mod reg {
     //! Constantes de types de valeurs du registre.
     pub use crate::edit::{REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_SZ};
 }
+pub mod regfile;
 pub mod sam;
+pub mod services;
 pub mod startup;
 pub mod unlock;
 

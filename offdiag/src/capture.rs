@@ -47,6 +47,23 @@ impl Capture {
         self.texts.iter().flatten().find(|t| t.0.eq_ignore_ascii_case(path)).map(|t| t.1.as_slice())
     }
 
+    /// Ce chemin (sans « C:\\ »), fichier ou dossier, existait-il ? `None` : dossier non relevé.
+    pub(crate) fn had(&self, path: &str) -> Option<bool> {
+        let p = path.to_lowercase();
+        let dir = format!("{p}\\");
+        if self.files.contains(&p) || self.files.iter().any(|f| f.starts_with(&dir)) {
+            return Some(true);
+        }
+        self.covers(&p).then_some(false)
+    }
+
+    /// regsnap relève-t-il ce dossier ?
+    fn covers(&self, path: &str) -> bool {
+        !self.files.is_empty()
+            && self.roots.iter().any(|r| r.is_empty() || path.starts_with(&format!("{r}\\")))
+            && !path.split('\\').any(|p| self.excludes.iter().any(|e| e == p))
+    }
+
     /// Ce fichier existait-il ? `None` : dossier que regsnap ne relève pas.
     /// `profile` : nom du dossier de profil.
     pub(crate) fn check(&self, win: &str, profile: Option<&str>) -> Option<bool> {
@@ -62,8 +79,7 @@ impl Capture {
         if self.files.contains(&path) || !path.rsplit('\\').next().unwrap_or("").contains('.') && TRY_EXT.iter().any(|e| self.files.contains(&format!("{path}.{e}"))) {
             return Some(true);
         }
-        let seen = self.roots.iter().any(|r| r.is_empty() || path.starts_with(&format!("{r}\\"))) && !path.split('\\').any(|p| self.excludes.iter().any(|e| e == p));
-        seen.then_some(false)
+        self.covers(&path).then_some(false)
     }
 }
 

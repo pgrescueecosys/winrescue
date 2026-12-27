@@ -16,7 +16,7 @@ fn is_hex(s: &str) -> bool {
 }
 
 /// Parties variables d'une machine à l'autre (GUID, SID, versions) remplacées par `*`.
-fn generic(s: &str) -> String {
+pub(crate) fn generic(s: &str) -> String {
     let mut out = String::new();
     let b: Vec<char> = s.chars().collect();
     let mut i = 0;
@@ -32,6 +32,16 @@ fn generic(s: &str) -> String {
             let end = (i + 1..b.len()).find(|&k| !b[k].is_ascii_hexdigit()).unwrap_or(b.len());
             if end == i + 17 {
                 out.push_str("_*");
+                i = end;
+                continue;
+            }
+        }
+        // numéro de campagne ou horodatage : douze chiffres et plus
+        if b[i].is_ascii_digit() && (i == 0 || !b[i - 1].is_ascii_digit()) {
+            let end = (i..b.len()).find(|&k| !b[k].is_ascii_digit()).unwrap_or(b.len());
+            let before = i == 0 || b[i - 1] == '-' || b[i - 1] == '_';
+            if before && end - i >= 12 && b.get(end).is_none_or(|c| !c.is_alphanumeric()) {
+                out.push('*');
                 i = end;
                 continue;
             }

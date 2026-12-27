@@ -135,6 +135,7 @@ fn report(win: &str, level: usize, pl: &Place, pe: &dyn Fn() -> (bool, bool), fi
         command: win.into(),
         target: Some(win.into()),
         target_ok: Some(true),
+        trace: win.get(3..).map(String::from),
         state: if used.is_empty() { "rien ne le lance au démarrage" } else { "lancé au démarrage" }.into(),
         details,
         alerts,

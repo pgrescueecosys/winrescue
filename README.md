@@ -13,7 +13,7 @@ d'écrire**, et ne t'en sers que sur un PC à toi ou avec l'accord de son propri
 | Outil | À quoi il sert | Écrit sur le Windows ? |
 |---|---|---|
 | `offdiag`, `offdiag-gui` | Tout ce qui démarre ou s'accroche au système, ce qui est suspect et pourquoi, corrections au choix | Seulement les lignes cochées, annulable |
-| `hivedit` | Comptes (activer, déverrouiller, vider un mot de passe…), registre, démarrage | Oui, copie `.bak` avant |
+| `hivedit` | Comptes (activer, déverrouiller, vider un mot de passe…), registre, démarrage, services et pilotes, clés de produit ; export en `.reg` | Oui, copie `.bak` avant |
 | `hive-cli` | Les mêmes opérations sur les comptes et le registre, en ligne de commande | Oui, copie `.bak` avant |
 | `regsnap`, `regsnap-gui` | Capturer le registre, les tâches et la liste des fichiers, comparer deux captures, rejouer ou annuler des changements | Seulement avec `apply` / `revert` |
 | `winvol` | Dire avant de monter une partition si elle est en BitLocker, mal refermée ou en veille prolongée | Non |
@@ -40,8 +40,13 @@ inconnu. Un logiciel peut aussi ranger un secret sous un autre nom.
   (`--keep-sites` et `--keep-recent` marchent aussi).
 - Comparer ou rejouer : ce qui a été laissé de côté n'est jamais pris pour une suppression.
 
-`hivedit` ouvre aussi une capture (`hivedit PC.db`, ou « Capture… ») : registre, démarrage, et comptes
-si la capture est complète. Tout se lit, rien ne se modifie.
+`hivedit` ouvre aussi une capture (`hivedit PC.db`, ou « Capture… »). On peut y travailler sans le PC :
+la base n'est jamais modifiée, et « Exporter en .reg… » écrit les changements dans un fichier à
+importer sur le PC en marche, avec un second fichier `…-annuler.reg` qui remet les valeurs de départ.
+
+- Un `.reg` écrase sans vérifier : partir d'une capture récente. Les réglages d'un compte ne passent
+  que si sa session est ouverte (ou, au choix, dans la session de celui qui importe).
+- Comptes et mots de passe (SAM, SECURITY) : lecture seule, Windows les interdit à `regedit`.
 
 ## Windows planté ou coupé
 
@@ -118,6 +123,10 @@ offdiag /media/moi/DISQUE --undo last --apply      # annule
 - Pilote ntfs3 (Linux 6.8 au moins) : lire un fichier compressé par Windows peut bloquer un
   programme pour toujours. `offdiag` et `regsnap` lisent page par page pour l'éviter
   (`hive/src/paged.rs`). L'explorateur de fichiers, lui, reste exposé.
+- Quoi de neuf depuis la dernière visite : `offdiag /media/moi/DISQUE --since PC.db`, ou « Quoi de
+  neuf… » dans la fenêtre. Ne montre que ce qui est nouveau, modifié ou disparu depuis une capture
+  regsnap de ce PC (la dernière d'avant, ou `PC.db#3`). Les mises à jour sont comptées, pas
+  montrées. Des navigateurs, seules les extensions se comparent ; ni WMI, ni page d'accueil.
 - Une capture regsnap (`.db`) s'examine comme un disque, sans le PC : `offdiag PC.db`, `--list` pour
   ses captures, `--snap N` pour en choisir une. Le registre y est, avec les tâches planifiées,
   les raccourcis du dossier Démarrage et le fichier hosts. Des autres fichiers, on n'a que les noms : ni

@@ -12,6 +12,9 @@ use hive::{reg, sam, sam::User, utf16le, DiffEntry, Hive, Nk};
 use std::collections::{HashMap, HashSet};
 
 mod capture;
+mod export;
+mod keys_ui;
+mod services_ui;
 mod startup_ui;
 
 #[derive(Default, PartialEq, Clone, Copy)]
@@ -21,6 +24,8 @@ enum View {
     Registre,
     Diff,
     Demarrage,
+    Services,
+    Cles,
 }
 
 /// Action sur un compte, différée hors de l'emprunt de `self.hive`.
@@ -38,6 +43,8 @@ const PAGE: usize = 100;
 
 /// Budget mémoire de la pile d'undo (snapshots d'octets) ; les plus vieux sont jetés.
 const UNDO_BUDGET: usize = 128 * 1024 * 1024;
+
+const FROZEN: &str = "comptes et SECURITY d'une capture : lecture seule, Windows les interdit à un .reg";
 
 #[path = "../../hive/gui/mount_badge.rs"]
 mod mount_badge;
@@ -91,7 +98,10 @@ struct App {
     status: String,
     tree: Tree,
     edit_buf: String,
-    edit_hex: bool, // false = REG_SZ (texte), true = REG_BINARY (hex)
+    /// Saisie en octets hexadécimaux, quel que soit le type.
+    edit_hex: bool,
+    /// Type de la valeur éditée : l'écriture le garde.
+    edit_type: u32,
     new_value_name: String,
     new_value_type: u32,
     new_key_name: String,
@@ -136,6 +146,15 @@ struct App {
     unclean: Option<String>,
     force: bool,
     st_force: bool,
+    services: services_ui::Services,
+    keys: keys_ui::Keys,
+    /// Chemin de la ruche en mémoire (`path` : celle demandée).
+    loaded: String,
+    /// Ruches de la capture modifiées puis quittées.
+    kept: std::collections::BTreeMap<String, export::Kept>,
+    export: Option<export::Export>,
+    /// Les changements de la capture sont dans un `.reg`.
+    exported: bool,
 }
 
 /// Enregistrement demandé, en attente du passage en écriture.
@@ -154,6 +173,10 @@ enum Act {
     DelKey(u32),
 }
 
+fn hex(d: &[u8]) -> String {
+    d.iter().map(|b| format!("{b:02x} ")).collect()
+}
+
 fn parse_hex(s: &str) -> Option<Vec<u8>> {
     let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
     if clean.len() % 2 != 0 {
@@ -165,6 +188,43 @@ fn parse_hex(s: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+const REG_QWORD: u32 = 11;
+
+/// Donnée telle qu'on la saisit ; `None` : ce type ne se saisit qu'en hexadécimal.
+fn to_text(t: u32, d: &[u8]) -> Option<String> {
+    let s = match t {
+        reg::REG_DWORD => return Some(u32::from_le_bytes(d.try_into().ok()?).to_string()),
+        REG_QWORD => return Some(u64::from_le_bytes(d.try_into().ok()?).to_string()),
+        reg::REG_SZ | reg::REG_EXPAND_SZ => utf16le(d).trim_end_matches('\0').to_string(),
+        reg::REG_MULTI_SZ => utf16le(d).trim_end_matches('\0').replace('\0', "\n"),
+        _ => return None,
+    };
+    // ce qui ne se relirait pas à l'identique passe en hexadécimal
+    (from_text(t, false, &s).ok()? == d).then_some(s)
+}
+
+fn from_text(t: u32, hex: bool, s: &str) -> Result<Vec<u8>, String> {
+    let num = || {
+        let s = s.trim();
+        match s.strip_prefix("0x").or(s.strip_prefix("0X")) {
+            Some(h) => u64::from_str_radix(h, 16),
+            None => s.parse::<u64>(),
+        }
+        .map_err(|_| "un nombre est attendu : 10, ou 0xa".to_string())
+    };
+    let text = |s: &str| hive::encode_utf16le(&format!("{s}\0"));
+    Ok(match t {
+        _ if hex => parse_hex(s).ok_or("hex invalide (nb d'octets impair ?)")?,
+        reg::REG_DWORD => u32::try_from(num()?).map_err(|_| "trop grand pour un REG_DWORD")?.to_le_bytes().to_vec(),
+        REG_QWORD => num()?.to_le_bytes().to_vec(),
+        reg::REG_SZ | reg::REG_EXPAND_SZ => text(s),
+        reg::REG_MULTI_SZ if s.is_empty() => text(""),
+        // une chaîne vide fermerait la liste
+        reg::REG_MULTI_SZ => text(&s.lines().filter(|l| !l.is_empty()).map(|l| format!("{l}\0")).collect::<String>()),
+        _ => return Err("ce type se modifie en hexadécimal".into()),
+    })
+}
+
 fn type_name(t: u32) -> &'static str {
     match t {
         reg::REG_SZ => "REG_SZ",
@@ -172,6 +232,7 @@ fn type_name(t: u32) -> &'static str {
         reg::REG_BINARY => "REG_BINARY",
         reg::REG_DWORD => "REG_DWORD",
         reg::REG_MULTI_SZ => "REG_MULTI_SZ",
+        REG_QWORD => "REG_QWORD",
         _ => "REG_?",
     }
 }
@@ -189,15 +250,23 @@ fn preview(vtype: u32, data: &[u8]) -> String {
     match vtype {
         reg::REG_SZ | reg::REG_EXPAND_SZ => utf16le(data).trim_end_matches('\0').to_string(),
         reg::REG_DWORD if data.len() >= 4 => {
-            format!("0x{:08x}", u32::from_le_bytes([data[0], data[1], data[2], data[3]]))
+            let n = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
+            format!("0x{n:08x} ({n})")
         }
+        reg::REG_MULTI_SZ => utf16le(data).trim_end_matches('\0').replace('\0', " | "),
         _ => data.iter().take(16).map(|b| format!("{b:02x} ")).collect(),
     }
 }
 
 impl App {
     fn load(&mut self) {
-        match self.read_hive() {
+        self.keep();
+        let kept = self.kept.remove(&self.path);
+        let (read, was) = match kept {
+            Some(k) => (Ok(k.hive), Some(k.pristine)),
+            None => (self.read_at(&self.path), None),
+        };
+        match read {
             Ok(h) => {
                 let it = h.integrity();
                 self.status = format!(
@@ -212,7 +281,7 @@ impl App {
                     }
                 );
                 if self.locked() {
-                    self.status = format!("{} · capture en lecture seule", self.hive_label());
+                    self.status = format!("{} · capture{}", self.hive_label(), if was.is_some() { ", avec tes changements" } else if self.frozen() { ", lecture seule" } else { "" });
                 }
                 self.hits.clear();
                 self.tree = Tree::default();
@@ -230,17 +299,19 @@ impl App {
                         View::Registre
                     };
                 }
-                self.pristine = Some(h.data.clone()); // snapshot pour diff / annuler
+                self.modified = was.is_some();
+                self.dirty = was.is_some();
+                self.pristine = Some(was.unwrap_or_else(|| h.data.clone())); // snapshot pour diff / annuler
+                self.loaded = self.path.clone();
+                self.services.reset();
                 self.backup_on = true;
                 self.unclean = h.unsafe_to_write(&self.hive_label());
                 self.force = false;
                 self.diff_entries.clear();
-                self.modified = false;
                 self.saved_once = false;
                 self.new_value_type = reg::REG_SZ;
                 self.undo_stack.clear();
                 self.hive = Some(h);
-                self.dirty = false;
                 self.edit_buf.clear();
             }
             Err(e) => self.status = format!("erreur chargement : {e}"),
@@ -248,16 +319,22 @@ impl App {
     }
 
     fn apply_value(&mut self) {
-        if self.locked() {
-            self.status = capture::LOCKED.into();
+        if self.frozen() {
+            self.status = FROZEN.into();
             return;
         }
         let (Some(key_off), Some(name)) = (self.tree.sel_key, self.tree.sel_value.clone()) else {
             self.status = "sélectionne une valeur".into();
             return;
         };
-        let hex = self.edit_hex;
-        let buf = self.edit_buf.clone();
+        let vtype = self.edit_type;
+        let bytes = match from_text(vtype, self.edit_hex, &self.edit_buf) {
+            Ok(b) => b,
+            Err(e) => {
+                self.status = e;
+                return;
+            }
+        };
         self.push_undo();
         let Some(h) = self.hive.as_mut() else { return };
         let nk = match h.read_nk(key_off) {
@@ -267,30 +344,19 @@ impl App {
                 return;
             }
         };
-        let res = if hex {
-            match parse_hex(&buf) {
-                Some(bytes) => h.set_value_raw(&nk, &name, reg::REG_BINARY, &bytes),
-                None => {
-                    self.status = "hex invalide (nb d'octets impair ?)".into();
-                    return;
-                }
-            }
-        } else {
-            h.set_value_string(&nk, &name, &buf)
-        };
+        let res = h.set_value_raw(&nk, &name, vtype, &bytes);
         match res {
             Ok(()) => {
-                self.dirty = true;
-                self.modified = true;
-                self.status = format!("« {name} » modifiée — NON sauvegardé");
+                self.changed();
+                self.status = format!("« {name} » modifiée — {}", self.unsaved());
             }
             Err(e) => self.status = format!("erreur écriture : {e}"),
         }
     }
 
     fn run_act(&mut self, act: Act) {
-        if self.locked() {
-            self.status = capture::LOCKED.into();
+        if self.frozen() {
+            self.status = FROZEN.into();
             return;
         }
         self.push_undo();
@@ -305,6 +371,8 @@ impl App {
                 let init: &[u8] = match *vtype {
                     reg::REG_SZ | reg::REG_EXPAND_SZ => &[0, 0],
                     reg::REG_DWORD => &[0, 0, 0, 0],
+                    REG_QWORD => &[0; 8],
+                    reg::REG_MULTI_SZ => &[0, 0],
                     _ => &[],
                 };
                 let vt = *vtype;
@@ -337,16 +405,14 @@ impl App {
         };
         match r {
             Some(Ok(())) => {
-                self.dirty = true;
-                self.modified = true;
+                self.changed();
                 self.new_value_name.clear();
                 self.new_key_name.clear();
                 if let Act::DelKey(_) = act {
                     self.tree.sel_key = None;
                 }
                 self.tree.sel_value = None;
-                self.tree.cache.clear(); // la structure a changé : cache des sous-clés invalidé
-                self.status = "modifié — NON sauvegardé".into();
+                self.status = format!("modifié — {}", self.unsaved());
             }
             Some(Err(e)) => self.status = format!("erreur : {e}"),
             None => {}
@@ -428,28 +494,39 @@ impl App {
             })
     }
 
-    fn win_sam(&self) -> Option<String> {
-        self.win_hives.iter().find(|(n, _)| n == "SAM").map(|(_, p)| p.display().to_string())
+    /// Ruche sur laquelle travaille l'onglet affiché : (nom, chemin dans le Windows ouvert).
+    fn wanted(&self) -> Option<(&'static str, String)> {
+        let n = match self.view {
+            View::Comptes => "SAM",
+            View::Services => "SYSTEM",
+            _ => return None,
+        };
+        self.win_hives.iter().find(|(x, _)| x == n).map(|(_, p)| (n, p.display().to_string()))
     }
 
-    fn load_win_sam(&mut self) {
-        if let Some(sam) = self.win_sam() {
-            self.path = sam;
-            self.load();
+    fn load_wanted(&mut self) {
+        match self.wanted() {
+            Some((_, p)) if p.starts_with('\0') => self.wait = Some((2, capture::Wait::Hive(p))),
+            Some((_, p)) => {
+                self.path = p;
+                self.load();
+            }
+            None => {}
         }
     }
 
-    /// Arrivée sur Comptes : la SAM du Windows ouvert est rechargée si une autre ruche est
-    /// chargée ; si celle-ci a des modifs non enregistrées, on demande (encart).
-    fn enter_comptes(&mut self) {
-        let Some(sam) = self.win_sam() else { return };
-        if self.path == sam && self.hive.is_some() {
+    /// Arrivée sur Comptes ou Services : la ruche voulue est chargée si une autre est ouverte ;
+    /// si celle-ci a des modifs non enregistrées, on demande (encart). Dans une capture, elles
+    /// sont gardées de côté : rien à demander.
+    fn enter_view(&mut self) {
+        let Some((_, p)) = self.wanted() else { return };
+        if self.loaded == p && self.hive.is_some() {
             return;
         }
-        if self.dirty {
+        if self.dirty && !self.locked() {
             self.sam_prompt = true;
         } else {
-            self.load_win_sam();
+            self.load_wanted();
         }
     }
 
@@ -457,6 +534,9 @@ impl App {
     /// Windows : SAM dans Comptes/Registre, démarrage préparé, liste des ruches pour Registre.
     pub(crate) fn win_open(&mut self, p: String) {
         let path = std::path::Path::new(&p);
+        if self.cap_busy() {
+            return;
+        }
         if regsnapdb::read::is_db(path) {
             self.wait = Some((2, capture::Wait::Shot(path.to_path_buf(), None)));
             return;
@@ -465,6 +545,7 @@ impl App {
             self.win_hives.clear();
             if self.cap.take().is_some() {
                 self.st_reset(None);
+                self.forget_cap();
             }
             self.path = p;
             self.load();
@@ -476,8 +557,10 @@ impl App {
         };
         self.win_path = p.clone();
         self.win_hives.clear();
+        self.keys = Default::default();
         if self.cap.take().is_some() {
             self.st_reset(None);
+            self.forget_cap();
             // plus rien de la capture ne doit rester à l'écran si ce Windows n'a pas de SAM
             (self.path, self.hive, self.pristine) = (String::new(), None, None);
             self.tree = Tree::default();
@@ -499,6 +582,7 @@ impl App {
             let label = uh.name.replace("NTUSER:", "NTUSER · ").replace("USRCLASS:", "UsrClass · ");
             self.win_hives.push((label, uh.path));
         }
+        self.prev_view = View::Comptes; // Services, s'il est affiché, rechargera SYSTEM
         self.st_open(cfg.display().to_string());
         let st_status = match &self.st {
             Some(st) => format!("{} · {}", st.windows, cfg.display()),
@@ -515,9 +599,16 @@ impl App {
         }
     }
 
+    /// Plus rien de la capture quittée ne doit compter comme à exporter.
+    fn forget_cap(&mut self) {
+        self.kept.clear();
+        self.loaded.clear();
+        (self.modified, self.dirty) = (false, false);
+    }
+
     fn run_acct(&mut self, a: AcctAct) {
         if self.locked() {
-            self.status = capture::LOCKED.into();
+            self.status = FROZEN.into();
             return;
         }
         self.push_undo();
@@ -534,9 +625,7 @@ impl App {
         });
         match res {
             Some(Ok(true)) => {
-                self.dirty = true;
-                self.modified = true;
-                self.tree.cache.clear(); // promote/demote touchent Builtin\Aliases
+                self.changed(); // promote/demote touchent Builtin\Aliases
                 self.status = "compte modifié — NON sauvegardé".into();
             }
             Some(Ok(false)) => {
@@ -577,9 +666,9 @@ impl App {
             Ok(h) => {
                 self.users = sam::users(&h).unwrap_or_default();
                 self.hive = Some(h);
-                self.dirty = true;
-                self.tree.cache.clear();
+                self.changed();
                 self.recompute_modified();
+                self.dirty = self.modified || self.saved_once;
                 self.status = "dernière modification annulée".into();
             }
             Err(e) => self.status = format!("annuler : {e}"),
@@ -612,6 +701,7 @@ impl App {
                 self.undo_stack.clear();
                 self.diff_entries.clear();
                 self.tree.cache.clear();
+                self.services.stale = true;
                 self.sel_user = None;
                 self.tree.sel_value = None;
                 self.status = "revenu au snapshot de chargement".into();
@@ -652,8 +742,8 @@ impl App {
                 if !self.dirty {
                     let saved = std::mem::take(&mut self.status);
                     self.sam_prompt = false;
-                    self.load_win_sam();
-                    self.status = format!("{cur} : {saved} · SAM {}", self.status);
+                    self.load_wanted();
+                    self.status = format!("{cur} : {saved} · {} {}", self.hive_label(), self.status);
                 }
             }
         }
@@ -927,7 +1017,7 @@ impl eframe::App for App {
                 ui.label("Windows :");
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut self.win_path)
-                        .desired_width(220.0)
+                        .desired_width(420.0)
                         .hint_text("disque, Windows, config ou capture .db"),
                 );
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -941,7 +1031,7 @@ impl eframe::App for App {
                         win_to_open = Some(p.display().to_string());
                     }
                 }
-                if ui.button("Capture…").on_hover_text("capture regsnap (.db) : tout se lit, rien ne se modifie").clicked() {
+                if ui.button("Capture…").on_hover_text("capture regsnap (.db) : la base n'est jamais modifiée, tes changements s'exportent en .reg").clicked() {
                     if let Some(p) = rfd::FileDialog::new().set_title("Capture regsnap").add_filter("captures regsnap", &["db"]).pick_file() {
                         win_to_open = Some(p.display().to_string());
                     }
@@ -952,14 +1042,17 @@ impl eframe::App for App {
                 if let Some(st) = &self.st {
                     ui.label(egui::RichText::new(&st.windows).weak());
                 }
-                ui.separator();
-                ui.selectable_value(&mut self.view, View::Comptes, "Comptes");
-                ui.selectable_value(&mut self.view, View::Registre, "Registre");
-                ui.selectable_value(&mut self.view, View::Diff, "Modifs");
-                ui.selectable_value(&mut self.view, View::Demarrage, "Démarrage");
             });
             shot_to_open = self.cap_bar(ui);
-            if self.view == View::Demarrage {
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.view, View::Comptes, "Comptes");
+                ui.selectable_value(&mut self.view, View::Registre, "Registre");
+                ui.selectable_value(&mut self.view, View::Demarrage, "Démarrage");
+                ui.selectable_value(&mut self.view, View::Services, "Services");
+                ui.selectable_value(&mut self.view, View::Cles, "Clés").on_hover_text("clés de produit Windows et Office");
+                ui.selectable_value(&mut self.view, View::Diff, "Modifs");
+            });
+            if matches!(self.view, View::Demarrage | View::Cles) {
                 return; // l'onglet Démarrage a ses propres ruches et son bouton Enregistrer
             }
             ui.horizontal(|ui| {
@@ -997,7 +1090,7 @@ impl eframe::App for App {
                     self.dirty = false;
                 }
                 if self.dirty {
-                    ui.colored_label(egui::Color32::from_rgb(220, 140, 0), "● non sauvegardé");
+                    ui.colored_label(egui::Color32::from_rgb(220, 140, 0), if locked { "● modifiée" } else { "● non sauvegardé" });
                 }
                 if locked {
                     return;
@@ -1023,7 +1116,7 @@ impl eframe::App for App {
                 }
                 if self.wait.is_some() {
                     ui.spinner();
-                    ui.strong("lecture de la capture…");
+                    ui.strong("lecture en cours…");
                     return;
                 }
                 ui.add(egui::Label::new(egui::RichText::new(&self.status).monospace()).wrap());
@@ -1074,30 +1167,32 @@ impl eframe::App for App {
             .unwrap_or_default();
         // changement d'onglet : en arrivant sur Comptes, on remet la SAM du Windows ouvert
         if self.view != self.prev_view {
-            if self.view == View::Comptes {
-                self.enter_comptes();
-            } else {
-                self.sam_prompt = false;
-            }
+            self.sam_prompt = false;
+            self.enter_view();
             self.prev_view = self.view;
         }
         if self.view == View::Demarrage {
             egui::CentralPanel::default().show(ui, |ui| startup_ui::view(self, ui));
+        } else if self.view == View::Cles {
+            if self.keys.found.is_none() && self.st.is_some() && self.wait.is_none() {
+                self.wait = Some((2, capture::Wait::Keys));
+            }
+            egui::CentralPanel::default().show(ui, |ui| keys_ui::view(self, ui));
         } else {
         egui::CentralPanel::default().show(ui, |ui| {
-            if self.view == View::Comptes && self.sam_prompt {
+            if let Some((need, _)) = self.wanted().filter(|_| self.sam_prompt) {
                 let cur = self.hive_label();
                 ui.add_space(12.0);
-                ui.heading("Charger la SAM ?");
+                ui.heading(format!("Charger {need} ?"));
                 ui.label(format!("La ruche {cur} a des modifications non enregistrées."));
-                ui.label("L'onglet Comptes travaille sur la SAM de ce Windows : il faut d'abord décider quoi faire de ces modifications.");
+                ui.label(format!("Cet onglet travaille sur la ruche {need} de ce Windows : il faut d'abord décider quoi faire de ces modifications."));
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     let b = if self.backup_on { " (avec .bak)" } else { "" };
-                    if ui.button(format!("💾 {}{b} et charger la SAM", if ro { "Passer en écriture, enregistrer" } else { "Enregistrer" })).clicked() {
+                    if ui.button(format!("💾 {}{b} et charger {need}", if ro { "Passer en écriture, enregistrer" } else { "Enregistrer" })).clicked() {
                         sam_act = Some(1);
                     }
-                    if ui.button(egui::RichText::new("Abandonner les modifs et charger la SAM").color(egui::Color32::from_rgb(225, 90, 80))).clicked() {
+                    if ui.button(egui::RichText::new(format!("Abandonner les modifs et charger {need}")).color(egui::Color32::from_rgb(225, 90, 80))).clicked() {
                         sam_act = Some(2);
                     }
                     if ui.button(format!("Rester sur {cur}")).clicked() {
@@ -1112,13 +1207,23 @@ impl eframe::App for App {
                 startup_ui::account_summary(self, ui);
                 return;
             }
+            if self.view == View::Services {
+                services_ui::view(self, ui);
+                return;
+            }
             if self.view == View::Diff {
-                ui.heading("Modifications depuis le chargement");
-                if locked {
-                    ui.label("Capture en lecture seule : aucune modification possible. Pour comparer deux captures : regsnap-gui.");
-                    return;
+                ui.heading(format!("Modifications de {} depuis le chargement", self.hive_label()));
+                if !self.kept.is_empty() {
+                    let l: Vec<&str> = self.kept.keys().map(|k| k.trim_start_matches('\0')).collect();
+                    ui.label(format!("Modifiées aussi : {} (choisis-les dans « Ruche »).", l.join(", ")));
+                }
+                if self.st.as_ref().is_some_and(|s| s.dirty_count() > 0) {
+                    ui.label("L'onglet Démarrage a ses propres changements, non listés ici.");
                 }
                 ui.horizontal(|ui| {
+                    if !locked && ui.add_enabled(self.pending(), egui::Button::new("Exporter en .reg…")).on_hover_text("pour importer ces changements dans un Windows en marche ; ceux de l'onglet Démarrage compris").clicked() {
+                        self.wait = Some((2, capture::Wait::Export));
+                    }
                     if ui.button("Recalculer").clicked() {
                         do_diff = true;
                     }
@@ -1180,17 +1285,10 @@ impl eframe::App for App {
                     if ui.selectable_label(sel, &v.name).clicked() {
                         self.tree.sel_value = Some(v.name.clone());
                         // charge le tampon d'édition selon le type
-                        match v.vtype {
-                            reg::REG_SZ | reg::REG_EXPAND_SZ => {
-                                self.edit_hex = false;
-                                self.edit_buf = utf16le(&v.data).trim_end_matches('\0').to_string();
-                            }
-                            _ => {
-                                self.edit_hex = true;
-                                self.edit_buf =
-                                    v.data.iter().map(|b| format!("{b:02x} ")).collect();
-                            }
-                        }
+                        self.edit_type = v.vtype;
+                        let t = to_text(v.vtype, &v.data);
+                        self.edit_hex = t.is_none();
+                        self.edit_buf = t.unwrap_or_else(|| hex(&v.data));
                     }
                     ui.label(type_label(v.vtype));
                     ui.monospace(if v.data.is_empty() {
@@ -1203,7 +1301,7 @@ impl eframe::App for App {
             });
 
             ui.separator();
-            if locked {
+            if self.frozen() {
                 if let Some(n) = &self.tree.sel_value {
                     ui.horizontal(|ui| {
                         ui.heading(n);
@@ -1225,8 +1323,9 @@ impl eframe::App for App {
                         .selected_text(type_name(self.new_value_type))
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.new_value_type, reg::REG_SZ, "REG_SZ");
-                            ui.selectable_value(&mut self.new_value_type, reg::REG_DWORD, "REG_DWORD");
-                            ui.selectable_value(&mut self.new_value_type, reg::REG_BINARY, "REG_BINARY");
+                            for t in [reg::REG_EXPAND_SZ, reg::REG_MULTI_SZ, reg::REG_DWORD, REG_QWORD, reg::REG_BINARY] {
+                                ui.selectable_value(&mut self.new_value_type, t, type_name(t));
+                            }
                         });
                     if ui.button("Ajouter valeur").clicked() {
                         act = Some(Act::AddValue(key_off, self.new_value_type));
@@ -1252,7 +1351,24 @@ impl eframe::App for App {
             if self.tree.sel_value.is_some() {
                 ui.separator();
                 ui.heading("Édition");
-                ui.checkbox(&mut self.edit_hex, "mode hexadécimal (REG_BINARY), sinon texte (REG_SZ)");
+                let was = self.edit_hex;
+                ui.horizontal(|ui| {
+                    ui.label(type_label(self.edit_type));
+                    ui.checkbox(&mut self.edit_hex, "en octets hexadécimaux");
+                    ui.weak(match self.edit_type {
+                        reg::REG_DWORD | REG_QWORD if !self.edit_hex => "un nombre, ou 0x…",
+                        reg::REG_MULTI_SZ if !self.edit_hex => "une chaîne par ligne",
+                        _ => "",
+                    });
+                });
+                if was != self.edit_hex {
+                    // la saisie en cours est convertie ; impossible : on reste comme avant
+                    let conv = from_text(self.edit_type, was, &self.edit_buf).ok().and_then(|b| if was { to_text(self.edit_type, &b) } else { Some(hex(&b)) });
+                    match conv {
+                        Some(t) => self.edit_buf = t,
+                        None => self.edit_hex = was,
+                    }
+                }
                 ui.add(
                     egui::TextEdit::multiline(&mut self.edit_buf)
                         .desired_rows(4)
@@ -1264,7 +1380,7 @@ impl eframe::App for App {
                 ui.label(
                     egui::RichText::new(
                         "L'écriture se fait en mémoire (réalloc si besoin via l'allocateur). \
-                         Rien sur disque avant Sauvegarder.",
+                         Rien sur disque avant Sauvegarder ou l'export.",
                     )
                     .small()
                     .weak(),
@@ -1310,7 +1426,7 @@ impl eframe::App for App {
             Some(2) => {
                 self.dirty = false;
                 self.sam_prompt = false;
-                self.load_win_sam();
+                self.load_wanted();
                 self.status = format!("modifications abandonnées · {}", self.status);
             }
             Some(3) => {
@@ -1327,7 +1443,7 @@ impl eframe::App for App {
             self.win_open(p);
         }
         if let Some(p) = hive_to_load {
-            if self.dirty {
+            if self.dirty && !self.locked() {
                 self.status = "ruche modifiée non sauvegardée : sauvegarde ou « Recharger » d'abord".into();
             } else if regsnapdb::read::is_db(std::path::Path::new(&p)) {
                 self.wait = Some((2, capture::Wait::Shot(p.into(), None)));
@@ -1338,6 +1454,29 @@ impl eframe::App for App {
                 self.load();
             }
         }
+        self.export_window(ui.ctx());
         self.poll_wait(ui.ctx());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saisie_garde_le_type() {
+        for (t, d) in [
+            (reg::REG_DWORD, vec![4, 0, 0, 0]),
+            (REG_QWORD, vec![1, 0, 0, 0, 0, 0, 0, 1]),
+            (reg::REG_EXPAND_SZ, hive::encode_utf16le("%TEMP%\\é\0")),
+            (reg::REG_MULTI_SZ, hive::encode_utf16le("un\0deux\0\0")),
+        ] {
+            assert_eq!(from_text(t, false, &to_text(t, &d).unwrap()).unwrap(), d);
+        }
+        assert_eq!(from_text(reg::REG_DWORD, false, " 0x1F ").unwrap(), [31, 0, 0, 0]);
+        assert!(from_text(reg::REG_DWORD, false, "4294967296").is_err() && from_text(reg::REG_DWORD, false, "auto").is_err());
+        assert_eq!(to_text(reg::REG_DWORD, &[1]), None, "taille anormale : hexadécimal");
+        assert_eq!(to_text(reg::REG_SZ, &[0x61, 0]), None, "sans zéro final : hexadécimal");
+        assert_eq!(to_text(reg::REG_BINARY, &[1]), None);
     }
 }
