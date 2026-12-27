@@ -31,7 +31,7 @@ jobs:
             packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui
             bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui
             ext: .exe
-          - os: macos-latest
+          - os: macos-26-intel
             name: macos
             packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui
             bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui
