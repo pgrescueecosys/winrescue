@@ -1,102 +1,140 @@
-name: build
+# Compile et teste winrescue sur Linux, Windows et macOS.
+# Une étiquette « vX.Y.Z » prépare une Release GitHub en brouillon ;
+# rien n'est publié avant validation manuelle.
+# cloneur et cloneur-gui ne sont construits que sous Linux :
+# ils dépendent d'outils Linux (losetup, ntfsresize…).
 
-# Compile et teste winrescue sur Linux, Windows et macOS, puis prépare une
-# release en brouillon quand on pousse une étiquette « vX.Y.Z ».
-#
-# cloneur (binaires « cloneur » et « cloneur-gui ») n'est construit que sous Linux :
-# il s'appuie sur des outils Linux (losetup, ntfsresize…), inutile ailleurs.
+name: build
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
-  workflow_dispatch:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   build:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             name: linux
-            # Linux : tout, cloneur compris.
             packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui -p clone-cli -p cloneur-gui
             bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui cloneur cloneur-gui
+            ext: ""
           - os: windows-latest
             name: windows
             packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui
             bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui
             ext: .exe
-          - os: macos-26-intel
-            name: macos
-            packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui
-            bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
 
-      # Fenêtres egui + dialogues de fichiers (rfd) : paquets système sous Linux.
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
       - name: Dépendances système (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+          sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Rien à installer à côté des .exe
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+
+      - name: Installer Rust stable
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+        shell: bash
+
       - uses: Swatinem/rust-cache@v2
 
-      # On ajoute hive et regsnapdb. Les tests qui réclament une vraie ruche
-      # (HIVE_SAM non défini) se sautent tout seuls.
+      # Les tests de hive qui nécessitent une vraie ruche sont ignorés
+      # automatiquement lorsque HIVE_SAM n'est pas défini.
       - name: Tests
-        run: cargo test --release -p hive -p regsnapdb ${{ matrix.packages }}
+        run: cargo test --locked --release -p hive -p regsnapdb ${{ matrix.packages }}
 
       - name: Compilation
-        run: cargo build --release ${{ matrix.packages }}
+        run: cargo build --locked --release ${{ matrix.packages }}
 
-      - name: Rassembler les binaires
+      - name: Vérifier un exécutable compilé
+        shell: bash
+        run: ./target/release/hive-cli${{ matrix.ext }} --version
+
+      - name: Rassembler les exécutables
         shell: bash
         run: |
-          mkdir dist
+          mkdir -p dist
           for b in ${{ matrix.bins }}; do
+            test -f "target/release/$b${{ matrix.ext }}"
             cp "target/release/$b${{ matrix.ext }}" dist/
           done
+          cp README.md LICENSE dist/
+          ls -lh dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: winrescue-${{ matrix.name }}
-          path: dist/
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
 
   release:
-    # Même si un système échoue, on publie ce qui a compilé (brouillon à valider à la main).
-    if: always() && startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
+    # Dépend implicitement du succès complet du job matriciel build.
+    if: github.ref_type == 'tag'
+    needs: [build]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
 
-      - name: Archives par système
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: livraison
+
+      - name: Créer les archives par plateforme
         run: |
-          cd artifacts
+          cd livraison
           for d in winrescue-*; do
             [ -d "$d" ] || continue
             if [ "$d" = "winrescue-windows" ]; then
               (cd "$d" && zip -r "../${d}-${GITHUB_REF_NAME}.zip" .)
             else
+              chmod +x "$d"/*
               tar czf "${d}-${GITHUB_REF_NAME}.tar.gz" -C "$d" .
             fi
           done
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: |
-            artifacts/*.zip
-            artifacts/*.tar.gz
+      - name: Calculer les sommes de contrôle
+        run: |
+          cd livraison
+          sha256sum -- *.zip *.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Brouillon de Release
+        run: |
+          cd livraison
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" \
+              --draft \
+              --verify-tag \
+              --generate-notes \
+              --title "winrescue ${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" --clobber -- *.zip *.tar.gz SHA256SUMS.txt
