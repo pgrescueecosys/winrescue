@@ -135,7 +135,7 @@ fn fs_name(f: FsKind) -> &'static str {
 pub fn describe(s: &Step, ss: u64) -> String {
     match s {
         Step::Precheck(m) => format!("Vérif. : {m}"),
-        Step::TrimTarget => "TRIM complet de la cible (SSD)".into(),
+        Step::TrimTarget => "TRIM de la cible (si c'est un SSD)".into(),
         Step::ZapTarget => "Effacer les anciennes tables de la cible (début et fin de disque)".into(),
         Step::CopyBootArea { sectors } => format!("Copier la zone de démarrage MBR (secteurs 0..{sectors} : code de boot, GRUB)"),
         Step::WritePartitionTable { kind, parts } => format!("Écrire la table {kind:?} ({} partitions, identifiants conservés)", parts.len()),
@@ -871,6 +871,8 @@ pub fn execute(plan: &Plan, layout: &DiskLayout, ctx: &Ctx, out: &mut dyn FnMut(
                 }
                 (j.out)(Event::Strip { part, cells: strip(&map, base, bytes, 240) });
                 let t = sink.0;
+                // Une cible lente a pu garder beaucoup de données en attente en mémoire.
+                j.log("      écriture de la fin sur la cible (peut être long si elle est lente)…");
                 t.sync_all().map_err(|e| e.to_string())?;
                 tgt = Some(t);
                 j.log(&format!("      copié {}, illisible {} ({} erreurs de lecture)", human(rep.copied), human(rep.bad), rep.read_errors));
@@ -984,6 +986,13 @@ pub fn execute(plan: &Plan, layout: &DiskLayout, ctx: &Ctx, out: &mut dyn FnMut(
                 let mut parts: Vec<&PlannedPart> = planned.values().collect();
                 parts.sort_by_key(|p| p.start_lba);
                 for pp in parts.into_iter().filter(|p| matches!(p.fs, FsKind::Ntfs | FsKind::Ext4)) {
+                    // Copiée chiffrée : rien à contrôler sans la clé, sinon qu'elle est là.
+                    if let Some(t) = tgt.as_mut() {
+                        if fsprobe::bitlocker::est_bitlocker(&read_at(t, pp.start_lba * ss, ss as usize)?) {
+                            j.log(&format!("      #{} BitLocker : copiée chiffrée, contenu non contrôlable sans la clé", pp.src_index));
+                            continue;
+                        }
+                    }
                     let lp = Loop::attach(&mut j, dry, &ctx.target, pp.start_lba * ss, pp.sectors * ss)?;
                     match pp.fs {
                         FsKind::Ntfs => {

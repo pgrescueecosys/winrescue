@@ -16,6 +16,7 @@ d'écrire**, et ne t'en sers que sur un PC à toi ou avec l'accord de son propri
 | `hivedit` | Comptes (activer, déverrouiller, vider un mot de passe…), registre, démarrage, services et pilotes, clés de produit ; export en `.reg` | Oui, copie `.bak` avant |
 | `hive-cli` | Les mêmes opérations sur les comptes et le registre, en ligne de commande | Oui, copie `.bak` avant |
 | `regsnap`, `regsnap-gui` | Capturer le registre, les tâches et la liste des fichiers, comparer deux captures, rejouer ou annuler des changements | Seulement avec `apply` / `revert` |
+| `bootfix` | Dire pourquoi un Windows ou un Linux ne démarre pas : suit la chaîne d'amorçage et montre où elle se coupe. Répare un Windows en UEFI (Linux seulement) | Avec `--fix`, sur la partition EFI, annulable |
 | `winvol` | Dire avant de monter une partition si elle est en BitLocker, mal refermée ou en veille prolongée | Non |
 
 Deux PC clonés portent le même nom : `regsnap` et `offdiag` affichent le numéro du disque, et

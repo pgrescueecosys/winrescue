@@ -225,7 +225,6 @@ impl Volume {
         }
         self.dm = Some(nom.to_string());
         self.chemin = PathBuf::from("/dev/mapper").join(nom);
-        let _ = lancer("blockdev", &["--setra", "0", &self.chemin.to_string_lossy()], None);
         Ok(())
     }
 

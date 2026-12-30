@@ -6,8 +6,11 @@
 //!   jusqu'à ~2 min (et chauffer). C'est le réglage qui compte le plus.
 //! - **Délai du noyau** (`/sys/block/<disque>/device/timeout`, 30 s par défaut) : au-delà,
 //!   le noyau réinitialise le lien. On le met un peu au-dessus de l'ERC.
-//! - **Lecture anticipée** (`blockdev --setra 0`) : coupée pendant la copie, sinon le
-//!   noyau va lire autour de chaque bloc demandé… y compris dans les zones abîmées.
+//! - **Lecture anticipée** (`blockdev --setra 0`) : coupée si l'utilisateur a déclaré le
+//!   disque fragile, sinon le noyau va lire autour de ce qu'on demande, y compris dans
+//!   les zones abîmées. La copie elle-même lit en direct (`rebranche::Direct`) et n'en
+//!   dépend pas. Jamais sur un disque sain : sans elle, toute lecture ordinaire se fait
+//!   par pages de 4 Kio, très lentement.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -63,7 +66,8 @@ impl Tuning {
         let disk = parent_disk(&name);
         let disk_dev = format!("/dev/{disk}");
 
-        // Lecture anticipée coupée (toujours, sur un périphérique bloc).
+        let Some(n) = delai else { return t };
+        // Lecture anticipée coupée.
         if dry {
             log(&format!("      $ blockdev --setra 0 {dev}   (rétabli à la fin)"));
         } else if let Some(ra) = run("blockdev", &["--getra", &dev]) {
@@ -74,7 +78,6 @@ impl Tuning {
             }
         }
 
-        let Some(n) = delai else { return t };
         // SCT ERC : le disque abandonne un secteur au bout de n secondes.
         let erc = if dry { None } else { read_erc(&disk_dev) };
         let erc_ok = match erc {

@@ -65,7 +65,7 @@ pub enum Warning {
 pub enum CopyMethod {
     /// Copie intégrale secteur à secteur (FS inconnu ou bitmap indisponible).
     Full,
-    /// Copie des seuls blocs utilisés (bitmap NTFS/ext4) : plus rapide, ménage le disque.
+    /// Copie des seuls blocs utilisés (bitmap NTFS) : plus rapide, ménage le disque.
     UsedBlocksOnly,
 }
 
@@ -505,7 +505,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
 
     for pp in &planned {
         let src_p = parts.iter().find(|p| p.index == pp.src_index).unwrap();
-        let method = if src_p.fs.is_resizable() && src_p.used_bytes.is_some() {
+        let method = if src_p.fs == FsKind::Ntfs && src_p.used_bytes.is_some() {
             CopyMethod::UsedBlocksOnly
         } else {
             CopyMethod::Full
@@ -532,7 +532,8 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
     // Recaler le secteur de boot NTFS de toute partition qui a bougé.
     for pp in &planned {
         let src_p = parts.iter().find(|p| p.index == pp.src_index).unwrap();
-        if pp.start_lba != src_p.start_lba && src_p.fs == FsKind::Ntfs {
+        // (Volume BitLocker verrouillé : son secteur de boot n'est pas celui d'un NTFS.)
+        if pp.start_lba != src_p.start_lba && src_p.fs == FsKind::Ntfs && !src_p.flags.bitlocker {
             steps.push(Step::FixNtfsHiddenSectors { tgt_index: pp.src_index, new_start: pp.start_lba });
         }
     }

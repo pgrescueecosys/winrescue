@@ -486,6 +486,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bootfix"
+version = "0.3.2"
+dependencies = [
+ "fsprobe",
+ "hive",
+ "serde_json",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

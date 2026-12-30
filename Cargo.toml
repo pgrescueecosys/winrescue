@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "hive", "hivedit", "hive-cli", "winvol",
     "regsnapdb", "regsnap-cli", "regsnap-gui",
-    "offdiag", "offdiag-gui",
+    "offdiag", "offdiag-gui", "bootfix",
     "cloneur/clonecore", "cloneur/ptable", "cloneur/fsprobe", "cloneur/blkcopy",
     "cloneur/executor", "cloneur/clone-cli", "cloneur/cloneur-gui",
 ]

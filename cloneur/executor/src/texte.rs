@@ -61,10 +61,10 @@ pub fn warning_fr(w: &Warning) -> String {
         Warning::Hibernated { index } => format!("partition #{index} en hibernation, copiée telle quelle"),
         Warning::BitLocker { index } => format!("partition #{index} BitLocker : copie brute ; la clé de récupération sera demandée au 1er démarrage (le TPM verra le changement)"),
         Warning::BitLockerTailleGardee { index } => format!("partition #{index} chiffrée BitLocker : copiée à sa taille, la place en plus reste libre (avec sa clé, elle pourrait être copiée en clair et grandir)"),
-        Warning::BitLockerDechiffre { index } => format!("partition #{index} : BitLocker ouvert avec sa clé, la copie sera EN CLAIR (lisible par quiconque a le disque ou l'image) — réactive BitLocker sous Windows ensuite si tu veux la protéger"),
+        Warning::BitLockerDechiffre { index } => format!("partition #{index} : BitLocker ouvert avec sa clé, la copie sera EN CLAIR (lisible par quiconque a le disque ou l'image) — réactive BitLocker sous Windows ensuite si tu veux la protéger. Windows 11 peut aussi rechiffrer le clone tout seul, avec une NOUVELLE clé : vérifie avec manage-bde -status, et sauvegarde cette clé"),
         Warning::Realigned { index, old_start, new_start } => format!("partition #{index} déplacée : secteur {old_start} → {new_start}"),
         Warning::MbrOver2TiB => "cible MBR > 2 Tio : l'espace au-delà de 2 Tio restera inutilisable (pas de conversion GPT auto)".to_string(),
-        Warning::IdentifiersKept => "identifiants (GUID/UUID/signature) conservés : ne rebranche pas la source sur la même machine (collision de signature)".to_string(),
+        Warning::IdentifiersKept => "identifiants (GUID/UUID/signature) conservés : ne branche pas la source et sa copie ensemble sur la même machine (collision de signature)".to_string(),
         Warning::RecoveryMovedToEnd { index } => format!("partition de récupération #{index} : reste en fin de disque, donc décalée puisque C: change de taille (WinRE reste utilisable)"),
     }
 }

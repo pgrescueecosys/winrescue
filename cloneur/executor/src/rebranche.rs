@@ -70,9 +70,57 @@ pub fn retrouver(sys: &Path, id: &Identite) -> Option<Vu> {
     noms.iter().filter_map(|n| vu(sys, n)).find(|v| v.id == *id)
 }
 
+/// Lecture directe (O_DIRECT) d'un périphérique bloc : exactement ce qu'on demande, en
+/// un gros bloc, sans passer par le cache. Avec le cache il faudrait choisir entre une
+/// lecture anticipée (qui va lire autour, y compris dans les zones abîmées) et pas de
+/// lecture anticipée du tout (le noyau lit alors page par page, 4 Kio : très lent).
+struct Direct {
+    f: File,
+    tampon: Vec<u8>,
+}
+
+/// Alignement exigé en mémoire ; couvre les secteurs de 512 o et de 4 Kio.
+const ALIGN: usize = 4096;
+
+impl Direct {
+    #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "x86", target_arch = "aarch64")))]
+    fn sur(f: &File) -> Option<Direct> {
+        use std::os::fd::AsRawFd;
+        use std::os::unix::fs::{FileTypeExt, OpenOptionsExt};
+        const O_DIRECT: i32 = if cfg!(target_arch = "aarch64") { 0o200000 } else { 0o40000 };
+        if !f.metadata().ok()?.file_type().is_block_device() {
+            return None;
+        }
+        let f = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(O_DIRECT)
+            .open(format!("/proc/self/fd/{}", f.as_raw_fd()))
+            .ok()?;
+        Some(Direct { f, tampon: Vec::new() })
+    }
+    #[cfg(not(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "x86", target_arch = "aarch64"))))]
+    fn sur(_: &File) -> Option<Direct> {
+        None
+    }
+
+    fn lire(&mut self, off: u64, buf: &mut [u8]) -> io::Result<()> {
+        if self.tampon.len() < buf.len() + ALIGN {
+            self.tampon = vec![0; buf.len() + ALIGN];
+        }
+        let d = self.tampon.as_ptr().align_offset(ALIGN);
+        let zone = &mut self.tampon[d..d + buf.len()];
+        self.f.seek(SeekFrom::Start(off))?;
+        self.f.read_exact(zone)?;
+        buf.copy_from_slice(zone);
+        Ok(())
+    }
+}
+
 /// Source rebranchable. Pour un fichier image (pas de /sys), simple passe-plat.
 pub struct Rebranchable<'a> {
     f: File,
+    /// Le même périphérique en lecture directe (voir [`Direct`]).
+    direct: Option<Direct>,
     suivi: Option<Vu>,
     sys: PathBuf,
     cancel: Option<Arc<AtomicBool>>,
@@ -105,6 +153,7 @@ impl<'a> Rebranchable<'a> {
             .and_then(|c| c.file_name().map(|n| n.to_string_lossy().into_owned()))
             .and_then(|n| vu(&sys, &n));
         Rebranchable {
+            direct: Direct::sur(&f),
             f,
             suivi,
             sys,
@@ -179,6 +228,7 @@ impl<'a> Rebranchable<'a> {
                 };
                 match ouvert {
                     Ok(f) => {
+                        self.direct = Direct::sur(&f);
                         self.f = f;
                         (self.rebranche)(&v.nom);
                         self.attente += debut.elapsed();
@@ -210,6 +260,13 @@ impl<'a> Rebranchable<'a> {
     }
 
     fn lecture(&mut self, off: u64, buf: &mut [u8]) -> io::Result<()> {
+        if let Some(d) = self.direct.as_mut() {
+            match d.lire(off, buf) {
+                // Refus de l'alignement ou du mode : on finit en lecture ordinaire.
+                Err(e) if e.kind() == io::ErrorKind::InvalidInput => self.direct = None,
+                r => return r,
+            }
+        }
         self.f.seek(SeekFrom::Start(off))?;
         self.f.read_exact(buf)
     }

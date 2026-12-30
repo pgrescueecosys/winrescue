@@ -966,7 +966,28 @@ impl App {
         let mut lancer = false;
         egui::Modal::new(egui::Id::unique("confirmation")).show(ctx, |ui| {
             ui.set_width(460.0);
-            ui.heading(RichText::new("Tout le contenu de ce disque va être effacé").color(ROUGE));
+            // Image neuve : rien à perdre, un simple clic suffit.
+            let fichier = self.cible.clone().unwrap_or_default();
+            if let Some(t) = self.image_cible.filter(|_| !std::path::Path::new(&fichier).exists()) {
+                ui.heading("Créer cette image ?");
+                ui.add_space(6.0);
+                ui.label(RichText::new(&fichier).strong());
+                ui.label(format!("{} (fichier creux : seule la place des données copiées est occupée). Rien n'est effacé.", human(t)));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    fermer = ui.button("Annuler").clicked();
+                    if ui.button(RichText::new("Créer l'image").strong()).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        self.jeton = jeton.clone();
+                        lancer = true;
+                    }
+                });
+                return;
+            }
+            let image = std::path::Path::new(&fichier).is_file();
+            ui.heading(RichText::new(if image { "Cette image existe déjà : son contenu va être remplacé" } else { "Tout le contenu de ce disque va être effacé" }).color(ROUGE));
+            if image {
+                ui.label(RichText::new(&fichier).strong());
+            }
             if let Some(d) = &d {
                 ui.add_space(6.0);
                 ui.label(RichText::new(d.model.as_deref().unwrap_or("Disque")).strong());

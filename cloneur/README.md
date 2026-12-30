@@ -4,7 +4,8 @@ Cloner un Windows (ou Linux) vers un disque de taille différente en faisant les
 choix par défaut, là où gparted/Clonezilla n'exposent que la plomberie.
 
 État : **V1 — agrandir, même taille, rétrécir**, choix manuels, recalage BCD sur MBR.
-Validé sur un vrai Windows 7 MBR (32 → 60 Gio : démarre, chkdsk propre).
+Validé sur un vrai Windows 7 MBR (32 → 60 Gio : démarre, chkdsk propre) et sur un vrai
+Windows 11 BitLocker, copié en clair vers un disque plus grand (démarre).
 
 ## Crates
 
@@ -57,7 +58,7 @@ sudo $(which cloneur) run /dev/sda --to /dev/nvme0n1 # pour de vrai (confirmatio
 run`, qui compilerait en root). Avec `CARGO_TARGET_DIR`, le binaire de `cargo build`
 est dans `$CARGO_TARGET_DIR/debug/cloneur`.
 
-Options de `run` (en anglais ; les anciens noms français — `--creer-image`, `--reprendre`… — restent acceptés) : `--dry-run`, `--create-image TAILLE` (cible = image à créer ; pas
+Options de `run` (en anglais ; les anciens noms français — `--creer-image`, `--reprendre`… — restent acceptés) : `--dry-run`, `--create-image [TAILLE]` (cible = image à créer, à la taille de la source si TAILLE est omise ; pas
 créée en dry-run), `--workdir DOSSIER` (mapfiles + `journal.txt`, défaut
 `/var/tmp/cloneur/<nom de la cible>`), `--overlay auto|dm|file` (rétrécissement),
 `--resume` (reprise après interruption), `--confirm JETON` (scripts),
@@ -70,8 +71,9 @@ créée en dry-run), `--workdir DOSSIER` (mapfiles + `journal.txt`, défaut
   via smartctl, si le disque le gère) et le noyau attend N + 10 s (N si pas d'ERC)
   au lieu de 30 s. Valeurs d'origine **rétablies à la fin**, même en cas d'erreur.
 - `--error-pause S` : pause de S s après chaque erreur de lecture (laisser refroidir).
-- Toujours, sur une source bloc : lecture anticipée du noyau coupée pendant la copie
-  (sinon il lit autour de chaque bloc… dans les zones abîmées), puis rétablie.
+- Toujours, sur une source bloc : lecture **directe** (O_DIRECT), par blocs de 1 Mio :
+  rien n'est lu autour, dans les zones abîmées. Avec `--read-timeout`, la lecture
+  anticipée du noyau est aussi coupée, puis rétablie.
 - Exemple : `sudo cloneur run /dev/sdb --to /dev/sdc --read-timeout 3 --error-pause 5`
 - **Déconnexion en pleine copie** (alimentation, chaleur, adaptateur USB) : la source
   est suivie par son **n° de série et sa taille**. Si elle quitte le bus, la copie se
@@ -80,7 +82,7 @@ créée en dry-run), `--workdir DOSSIER` (mapfiles + `journal.txt`, défaut
   rien n'est marqué illisible à tort. Un autre disque branché entre-temps est ignoré.
   « Annuler » pendant l'attente garde la carte ; une **reprise** vérifie que c'est bien
   le même disque (`source.id` dans le dossier de travail).
-- Mieux vaut **une image** (`--to archive.img --create-image …`) qu'un disque comme
+- Mieux vaut **une image** (`--to archive.img --create-image`) qu'un disque comme
   cible quand la source est très abîmée : chaque reprise repart de la carte.
 
 **BitLocker** : sans clé, la partition est copiée telle quelle, chiffrée, à sa taille.
@@ -91,6 +93,8 @@ désignés), mot de passe, fichier `.BEK` ou `.txt` de Windows (`--decrypt 3:cle
 ou rien si la protection est suspendue. La clé ne passe jamais dans une ligne de
 commande ni dans le journal. Nécessite `cryptsetup` (et `dislocker` pour une protection
 suspendue). Un chiffrement pas terminé doit être fini par Windows d'abord.
+Windows 11 peut rechiffrer le clone tout seul, avec une **nouvelle** clé de récupération :
+vérifier avec `manage-bde -status C:` et la sauvegarder (celle de la source ne l'ouvrira pas).
 
 **Images disque** : un fichier **brut** (lisible par losetup, QEMU,
 `VBoxManage convertfromraw`, dd, photorec…), **creux** (seul l'utilisé occupe de la

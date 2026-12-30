@@ -1,0 +1,11 @@
+[package]
+name = "bootfix"
+version = "0.3.2"
+edition = "2024"
+description = "Dit pourquoi un Windows ou un Linux ne démarre pas : suit la chaîne d'amorçage maillon par maillon et répare un Windows en UEFI"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+hive = { version = "0.3.0", path = "../hive" }
+fsprobe = { path = "../cloneur/fsprobe" }
+serde_json = "1"
