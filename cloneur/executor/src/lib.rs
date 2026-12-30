@@ -17,6 +17,7 @@ pub mod fiche;
 pub mod rebranche;
 pub mod table;
 pub mod texte;
+pub mod travail;
 pub mod proto;
 pub mod disques;
 mod fragile;
@@ -993,10 +994,19 @@ pub fn execute(plan: &Plan, layout: &DiskLayout, ctx: &Ctx, out: &mut dyn FnMut(
                             continue;
                         }
                     }
+                    // Pas redimensionnée : on n'a fait que recopier. Des erreurs viennent alors
+                    // de la source (ou de ses secteurs illisibles), pas du clonage : on
+                    // prévient, sans déclarer raté un clone fidèle.
+                    let telle_quelle = layout.partitions.iter().any(|q| q.index == pp.src_index && q.sectors == pp.sectors);
                     let lp = Loop::attach(&mut j, dry, &ctx.target, pp.start_lba * ss, pp.sectors * ss)?;
                     match pp.fs {
                         FsKind::Ntfs => {
                             let (c, o) = cmd(&mut j, dry, "ntfsresize", &["--info".into(), "--force".into(), lp.dev.clone()], None)?;
+                            if c != 0 && telle_quelle {
+                                j.log(&format!("      #{} NTFS : erreurs selon ntfsresize : {}", pp.src_index, o.trim()));
+                                res.notes.push(format!("partition #{} : copiée telle quelle, mais son NTFS a des erreurs, sans doute déjà là sur la source : chkdsk /f sur la copie", pp.src_index));
+                                continue;
+                            }
                             if c != 0 {
                                 return Err(format!("partition #{} : NTFS incohérent selon ntfsresize : {}", pp.src_index, o.trim()));
                             }
@@ -1004,6 +1014,11 @@ pub fn execute(plan: &Plan, layout: &DiskLayout, ctx: &Ctx, out: &mut dyn FnMut(
                         }
                         FsKind::Ext4 => {
                             let (c, o) = cmd(&mut j, dry, "e2fsck", &["-f".into(), "-n".into(), lp.dev.clone()], None)?;
+                            if c != 0 && telle_quelle {
+                                j.log(&format!("      #{} ext4 : erreurs selon e2fsck : {}", pp.src_index, o.trim()));
+                                res.notes.push(format!("partition #{} : copiée telle quelle, mais son ext4 a des erreurs, sans doute déjà là sur la source : e2fsck -f sur la copie", pp.src_index));
+                                continue;
+                            }
                             if c != 0 {
                                 return Err(format!("partition #{} : e2fsck signale des erreurs : {}", pp.src_index, o.trim()));
                             }

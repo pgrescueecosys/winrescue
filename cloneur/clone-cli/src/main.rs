@@ -16,7 +16,8 @@
 //!                          Windows). Répétable. Jamais de clé dans la commande elle-même.
 //!   --create-image [TAILLE] crée l'image cible (fichier creux) si elle n'existe pas ;
 //!                          sans TAILLE : celle de la source
-//!   --workdir DOSSIER      mapfiles + journal (défaut : /var/tmp/cloneur/<nom de la cible>)
+//!   --workdir DOSSIER      cartes de reprise + journal (défaut : <image>.cloneur/ à côté de
+//!                          l'image ; /var/tmp/cloneur/<nom> si la cible est un disque)
 //!   --overlay MODE         rétrécissement : auto (défaut), dm (device-mapper), file
 //!   --read-timeout N       disque fragile : abandonner un secteur au bout de N s
 //!                          (SCT ERC du disque + délai du noyau ; rétablis à la fin)
@@ -79,7 +80,7 @@ struct Args {
 }
 
 /// Texte de l'aide (le même pour -h et pour une commande mal tapée).
-const AIDE: &str = "usage :\n  cloneur disks\n  cloneur windows <disque>   (références du BCD et des lettres aux partitions, lecture seule)\n  cloneur bitlocker <disque>   (protections des partitions BitLocker, et où trouver la clé)\n  cloneur server   (pour l'interface, via pkexec)\n  cloneur plan <source> --to <taille|périphérique> [--resize N] [--size T] [--decrypt N[:FICHIER]]\n  cloneur run  <source> --to <périphérique|image> [--dry-run] [--resize N] [--size T] [--decrypt N[:FICHIER]] [--create-image [TAILLE]] [--workdir DOSSIER] [--overlay auto|dm|file] [--read-timeout N] [--error-pause S] [--resume] [--confirm JETON]\n\n--decrypt N : ouvre la partition BitLocker N (clé demandée, ou lue dans FICHIER : .BEK ou .txt de Windows) et la copie en clair.\n--create-image : crée le fichier image ; sans TAILLE, celle de la source.\nLes anciens noms français (disques, --creer-image, --reprendre…) restent acceptés.\nDétails : /usr/share/doc/cloneur/README.md (ou README.md des sources).";
+const AIDE: &str = "usage :\n  cloneur disks\n  cloneur windows <disque>   (références du BCD et des lettres aux partitions, lecture seule)\n  cloneur bitlocker <disque>   (protections des partitions BitLocker, et où trouver la clé)\n  cloneur server   (pour l'interface, via pkexec)\n  cloneur plan <source> --to <taille|périphérique> [--resize N] [--size T] [--decrypt N[:FICHIER]]\n  cloneur run  <source> --to <périphérique|image> [--dry-run] [--resize N] [--size T] [--decrypt N[:FICHIER]] [--create-image [TAILLE]] [--workdir DOSSIER] [--overlay auto|dm|file] [--read-timeout N] [--error-pause S] [--resume] [--confirm JETON]\n\n--decrypt N : ouvre la partition BitLocker N (clé demandée, ou lue dans FICHIER : .BEK ou .txt de Windows) et la copie en clair.\n--create-image : crée le fichier image ; sans TAILLE, celle de la source.\n--workdir : cartes de reprise et journal ; par défaut à côté de l'image, ou dans /var/tmp/cloneur pour un disque.\nLes anciens noms français (disques, --creer-image, --reprendre…) restent acceptés.\nDétails : /usr/share/doc/cloneur/README.md (ou README.md des sources).";
 
 /// Erreur de syntaxe : l'aide sur la sortie d'erreur, code 2.
 fn usage() -> ! {
@@ -268,12 +269,8 @@ fn main() {
         target: PathBuf::from(&a.to),
         sector_size: a.sector_size,
         dry_run: a.dry_run,
-        // Hors du dossier courant (souvent un partage, ou le projet) : sous sudo, on y
-        // laisserait des fichiers root. Un dossier par cible, pour --resume.
-        workdir: a.travail.clone().unwrap_or_else(|| {
-            let nom = std::path::Path::new(&a.to).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "cible".into());
-            PathBuf::from("/var/tmp/cloneur").join(nom)
-        }),
+        // Un dossier par cible, pour --resume.
+        workdir: a.travail.clone().unwrap_or_else(|| executor::travail::par_defaut(std::path::Path::new(&a.to), a.reprendre)),
         resume: a.reprendre,
         target_sectors: virtual_target,
         overlay: a.overlay,
@@ -299,7 +296,14 @@ fn main() {
             }
         }
         let neuve = image_neuve().is_some();
-        if neuve {
+        // Reprise d'une image : seulement s'il y a bien une carte à reprendre. Pour un
+        // disque, on garde la confirmation complète (un autre a pu prendre son nom).
+        let reprise = !neuve && ctx.resume && info.path.is_file()
+            && executor::travail::reprenable(&ctx.workdir);
+        if reprise {
+            println!("\nReprise de l'image : {}", info.path.display());
+            println!("  Ce qui est déjà copié est gardé, la copie continue.");
+        } else if neuve {
             let place: u64 = p.steps.iter().filter_map(|s| match s {
                 Step::CopyPartition { src_index, sectors, method, .. } => Some(
                     layout.partitions.iter().find(|q| q.index == *src_index)
@@ -319,11 +323,17 @@ fn main() {
             println!("║ taille : {}", human(info.size_bytes));
             println!("╚═════════════════════════════════════════════════");
         }
+        println!("Cartes de reprise et journal : {}", ctx.workdir.display());
+        if executor::travail::en_memoire(&ctx.workdir) {
+            println!("⚠ Ce dossier semble en mémoire (système live ?) : après un redémarrage, pas de reprise possible.\n  Pour le garder : --workdir /chemin/sur/un/disque");
+        }
         let token = info.confirm_token();
         let ok = match &a.confirmer {
             Some(c) => c.trim().eq_ignore_ascii_case(&token),
             None => {
-                if neuve {
+                if reprise {
+                    print!("Continuer cette copie ? [O/n] ");
+                } else if neuve {
                     print!("Créer cette image ? [O/n] ");
                 } else {
                     print!("Pour confirmer, tape « {token} » : ");
@@ -333,7 +343,7 @@ fn main() {
                 let lus = std::io::stdin().lock().read_line(&mut line).unwrap_or(0);
                 let r = line.trim();
                 // Rien à perdre : Entrée suffit (mais pas une entrée fermée).
-                r.eq_ignore_ascii_case(&token) || (neuve && lus > 0 && (r.is_empty() || r.eq_ignore_ascii_case("o")))
+                r.eq_ignore_ascii_case(&token) || ((neuve || reprise) && lus > 0 && (r.is_empty() || r.eq_ignore_ascii_case("o")))
             }
         };
         if !ok {
@@ -362,6 +372,9 @@ fn main() {
     let res = executor::execute(&p, &layout, &ctx, &mut afficher);
     avance.finir_ligne();
     executor::bitlocker::fermer_tout();
+    if !a.dry_run {
+        executor::travail::rendre(&ctx.workdir);
+    }
     match res {
         Ok(out) => {
             println!();

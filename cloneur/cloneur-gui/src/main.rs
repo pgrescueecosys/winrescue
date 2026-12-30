@@ -94,6 +94,8 @@ struct Options {
     delai_s: u32,
     pause: bool,
     pause_s: u32,
+    /// Dossier choisi pour les cartes de reprise (sinon : automatique).
+    travail: Option<String>,
 }
 
 struct App {
@@ -160,7 +162,7 @@ impl App {
             bl_visible: true,
             bl_attente: None,
             bl_erreur: None,
-            options: Options { overlay: "auto".into(), delai: false, delai_s: 3, pause: false, pause_s: 5 },
+            options: Options { overlay: "auto".into(), delai: false, delai_s: 3, pause: false, pause_s: 5, travail: None },
             confirmer: false,
             jeton: String::new(),
             jeton_faux: false,
@@ -228,6 +230,7 @@ impl App {
             delai_lecture: o.delai.then_some(o.delai_s),
             pause_erreur: o.pause.then_some(o.pause_s),
             reprendre,
+            travail: o.travail.clone(),
         };
         let etapes = self.plan.as_ref().map(|p| p.steps.clone()).unwrap_or_default();
         self.copie = Copie { simulation, etapes, ..Default::default() };
@@ -668,6 +671,29 @@ impl App {
                 });
             });
         });
+        // Dossier de travail : toujours visible, c'est lui qui permet de reprendre.
+        let Some(cible) = self.cible.clone() else { return };
+        let cible = std::path::PathBuf::from(cible);
+        let dossier = match &self.options.travail {
+            Some(d) => executor::travail::dans(std::path::Path::new(d), &cible),
+            None => executor::travail::par_defaut(&cible, false),
+        };
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Cartes de reprise et journal :");
+            ui.label(RichText::new(dossier.display().to_string()).strong());
+            if ui.button("Changer…").clicked() {
+                if let Some(d) = rfd::FileDialog::new().set_title("Où garder les cartes de reprise et le journal").pick_folder() {
+                    self.options.travail = Some(d.display().to_string());
+                }
+            }
+            if self.options.travail.is_some() && ui.button("Automatique").clicked() {
+                self.options.travail = None;
+            }
+        });
+        if executor::travail::en_memoire(&dossier) {
+            ui.colored_label(ORANGE, "Ce dossier semble en mémoire (système live ?) : après un redémarrage, pas de reprise possible. Choisis un dossier sur un disque, ni la source ni la cible.");
+        }
     }
 
     /// Partitions BitLocker : saisie de la clé, pistes pour la retrouver, ou retour à la

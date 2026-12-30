@@ -79,6 +79,9 @@ pub struct RunOptions {
     pub delai_lecture: Option<u32>,
     pub pause_erreur: Option<u32>,
     pub reprendre: bool,
+    /// Dossier choisi pour les cartes de reprise et le journal (sinon : automatique).
+    #[serde(default)]
+    pub travail: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use executor::proto::{Request, RunOptions, ServerMsg, VERSION};
-use executor::{bitlocker, disques, Ctx, OverlayMode};
+use executor::{bitlocker, disques, travail, Ctx, OverlayMode};
 
 type Out = Arc<Mutex<std::io::Stdout>>;
 
@@ -104,7 +104,10 @@ pub fn main() -> ! {
 
 fn run_job(source: String, target: String, o: RunOptions, confirm: String, choix: executor::proto::ChoixVue, cancel: Arc<AtomicBool>, out: Out) {
     let (src, tgt) = (PathBuf::from(&source), PathBuf::from(&target));
-    let workdir = PathBuf::from("/var/tmp/cloneur").join(tgt.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "cible".into()));
+    let workdir = match &o.travail {
+        Some(d) => travail::dans(Path::new(d), &tgt),
+        None => travail::par_defaut(&tgt, o.reprendre),
+    };
     let res = (|| -> Result<executor::Outcome, String> {
         let (view, layout, plan, ss) = disques::prepare(&src, &tgt, &choix)?;
         let plan = plan.ok_or_else(|| format!("clonage refusé : {}", view.refusals.join(" ; ")))?;
@@ -155,6 +158,7 @@ fn run_job(source: String, target: String, o: RunOptions, confirm: String, choix
     if res.is_ok() && !o.dry_run {
         bitlocker::fermer_tout();
     }
+    travail::rendre(&workdir);
     let wd = workdir.display().to_string();
     send(&out, &match res {
         Ok(r) => ServerMsg::Finished { ok: true, dry_run: o.dry_run, error: None, notes: r.notes, bad_bytes: r.bad_bytes, workdir: wd },

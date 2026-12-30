@@ -132,7 +132,9 @@ fn min_sectors_for(p: &Partition, ss: u64) -> u64 {
     if p.fs.is_resizable() {
         if let Some(used) = p.used_bytes {
             let need = used + RESIZE_SLACK_BYTES;
-            return align_up(need.div_ceil(ss), ALIGN_BYTES / ss);
+            // Jamais plus que sa taille actuelle : une partition presque pleine se copie
+            // très bien telle quelle, la marge ne sert qu'à rétrécir.
+            return align_up(need.div_ceil(ss), ALIGN_BYTES / ss).min(p.sectors);
         }
     }
     // FS non redimensionnable, ou espace utilisé inconnu : on ne rétrécit pas.
@@ -247,17 +249,6 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
         }
     };
 
-    // La cible du resize doit être propre si on doit la redimensionner.
-    {
-        let g = &parts[grow_idx];
-        if g.flags.hibernated {
-            refusals.push(Refusal::HibernatedResize { index: g.index });
-        }
-        if g.flags.dirty {
-            refusals.push(Refusal::DirtyResize { index: g.index });
-        }
-    }
-
     // Partition à taille fixe : arrondie à l'alignement, contrôlée comme g.
     let fixe: Option<(usize, u64)> = match fixe {
         None => None,
@@ -298,11 +289,15 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
         _ => parts[i].sectors,
     };
 
+    // Même taille au secteur près et rien de demandé : copie à l'identique, trous
+    // compris. Rien ne bouge, rien n'est redimensionné.
+    let identique = tgt.total_sectors == src.total_sectors && choix.redim.is_none() && choix.taille.is_none();
+
     // Les partitions après la cible de resize partent en fin de disque (ordre conservé).
     // C'est le comportement Win10/11 : la récupération glisse à la fin, C: prend le milieu.
     let tail: Vec<usize> = (grow_idx + 1..parts.len()).collect();
     for &i in &tail {
-        if parts[i].role == PartRole::WinRecovery {
+        if parts[i].role == PartRole::WinRecovery && !identique {
             warnings.push(Warning::RecoveryMovedToEnd { index: parts[i].index });
         }
     }
@@ -313,7 +308,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
 
     // Partitions AVANT la cible de resize : positions conservées (1re fixe), réalignées sinon.
     for (i, p) in parts.iter().enumerate().take(grow_idx) {
-        let new_start = if i == 0 {
+        let new_start = if i == 0 || identique {
             // La toute première partition ne bouge pas (GRUB BIOS).
             p.start_lba
         } else {
@@ -340,7 +335,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
         // Une partition qu'on ne redimensionne pas garde sa taille AU SECTEUR PRÈS :
         // changer la taille de l'entrée sans toucher au FS le tronquerait.
         let p = &parts[i];
-        let start = align_down(end.saturating_sub(taille_de(i)), align);
+        let start = if identique { p.start_lba } else { align_down(end.saturating_sub(taille_de(i)), align) };
         tail_planned.push(PlannedPart {
             src_index: p.index,
             start_lba: start,
@@ -357,7 +352,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
     let tail_total: u64 = tail.iter().map(|&i| taille_de(i)).sum();
     // La cible de resize reste où elle est (pas de déplacement inutile, qui
     // obligerait à recaler le BCD sur MBR), sauf réalignement ou chevauchement.
-    let g_start = if grow_idx == 0 {
+    let g_start = if grow_idx == 0 || identique {
         g.start_lba
     } else {
         align_up(cursor.max(g.start_lba), align)
@@ -378,7 +373,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
     }
     // Gain inférieur à l'alignement (même taille de disque à quelques secteurs près) :
     // on garde la taille exacte, sans redimensionnement inutile.
-    let avail = tail_start - g_start;
+    let avail = if identique { g.sectors } else { tail_start - g_start };
     let mut g_new_sectors = if avail >= g.sectors && avail - g.sectors < align { g.sectors } else { avail };
     // BitLocker : ni ntfsresize ni resize2fs ne lisent un volume chiffré. On le copie
     // à sa taille exacte (la place en plus reste libre), ou on refuse s'il ne tient pas.
@@ -445,6 +440,16 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
         return Err(refusals);
     }
 
+    // Redimensionner exige un FS propre. À taille égale on ne fait que recopier : pas de
+    // refus (c'est le cas d'un disque malade qu'on sauve d'abord dans une image).
+    let g_change = g_new_sectors != g.sectors;
+    if g_change && g.flags.hibernated {
+        refusals.push(Refusal::HibernatedResize { index: g.index });
+    }
+    if g_change && g.flags.dirty {
+        refusals.push(Refusal::DirtyResize { index: g.index });
+    }
+
     let g_grow = g_new_sectors > g.sectors;
     planned.push(PlannedPart {
         src_index: g.index,
@@ -461,7 +466,7 @@ pub fn plan_avec(src: &DiskLayout, tgt: &TargetDisk, choix: &Choix) -> Result<Pl
 
     // --- Avertissements de drapeaux sur les partitions copiées telles quelles ---
     for p in &parts {
-        if p.index == g.index {
+        if p.index == g.index && g_change {
             continue;
         }
         if p.flags.hibernated {
@@ -654,6 +659,31 @@ mod tests {
         let tgt = TargetDisk { sector_size: 512, total_sectors: 20 * 1024 * 1024 * 2 }; // 20 Gio
         let err = plan(&src, &tgt).unwrap_err();
         assert!(err.iter().any(|r| matches!(r, Refusal::CannotShrink { .. } | Refusal::TargetTooSmall { .. })));
+    }
+
+    /// Imager un disque malade : même taille, Windows « dirty » ou en hibernation,
+    /// presque plein, avec des trous. Copie à l'identique, avec un avertissement.
+    #[test]
+    fn meme_taille_copie_a_l_identique() {
+        for (dirty, hibernated) in [(true, false), (false, true), (false, false)] {
+            let mut src = win11_src(500 * 1024 * 1024 * 2);
+            // Un trou de 1 Gio après C:.
+            src.partitions[2].sectors -= 1024 * 1024 * 2;
+            src.partitions[2].used_bytes = Some(src.partitions[2].sectors * 512 - (10 << 20));
+            src.partitions[2].flags.dirty = dirty;
+            src.partitions[2].flags.hibernated = hibernated;
+            let t = |n| TargetDisk { sector_size: 512, total_sectors: n };
+            let p = plan(&src, &t(src.total_sectors)).unwrap();
+            let table = p.steps.iter().find_map(|s| match s { Step::WritePartitionTable { parts, .. } => Some(parts), _ => None }).unwrap();
+            for pp in table {
+                let sp = src.partitions.iter().find(|q| q.index == pp.src_index).unwrap();
+                assert_eq!((pp.start_lba, pp.sectors), (sp.start_lba, sp.sectors));
+            }
+            assert!(!p.steps.iter().any(|s| matches!(s, Step::ResizeFs { .. } | Step::ShrinkOnSourceOverlay { .. })));
+            assert_eq!(p.warnings.iter().any(|w| matches!(w, Warning::DirtyVolume { index: 3 } | Warning::Hibernated { index: 3 })), dirty || hibernated);
+            // Vers plus grand, il faut toujours un volume propre.
+            assert_eq!(plan(&src, &t(src.total_sectors * 2)).is_err(), dirty || hibernated);
+        }
     }
 
     #[test]

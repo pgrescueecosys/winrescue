@@ -59,8 +59,9 @@ run`, qui compilerait en root). Avec `CARGO_TARGET_DIR`, le binaire de `cargo bu
 est dans `$CARGO_TARGET_DIR/debug/cloneur`.
 
 Options de `run` (en anglais ; les anciens noms français — `--creer-image`, `--reprendre`… — restent acceptés) : `--dry-run`, `--create-image [TAILLE]` (cible = image à créer, à la taille de la source si TAILLE est omise ; pas
-créée en dry-run), `--workdir DOSSIER` (mapfiles + `journal.txt`, défaut
-`/var/tmp/cloneur/<nom de la cible>`), `--overlay auto|dm|file` (rétrécissement),
+créée en dry-run), `--workdir DOSSIER` (cartes de reprise + `journal.txt` ; défaut
+`<image>.cloneur/` à côté de l'image, `/var/tmp/cloneur/<nom>` pour un disque ;
+sur un système live, `/var/tmp` est en mémoire : à mettre sur un vrai disque), `--overlay auto|dm|file` (rétrécissement),
 `--resume` (reprise après interruption), `--confirm JETON` (scripts),
 `--resize N` / `--size T` (choix manuels, aussi dans `plan` ; dans l'interface :
 « Ajuster le plan »). Un choix impossible (ESP/MSR, taille sous l'espace utilisé +
