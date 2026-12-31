@@ -32,8 +32,8 @@ jobs:
         include:
           - os: ubuntu-24.04
             name: linux
-            packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui -p clone-cli -p cloneur-gui -p bootfix
-            bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui cloneur cloneur-gui bootfix
+            packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui -p clone-cli -p cloneur-gui -p bootfix -p diskrw
+            bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui cloneur cloneur-gui bootfix diskrw
             ext: ""
           - os: windows-latest
             name: windows

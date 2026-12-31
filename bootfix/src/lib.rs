@@ -6,6 +6,7 @@ pub mod chain;
 pub mod efi;
 pub mod fix;
 pub mod grub;
+pub mod lx;
 pub mod sys;
 
 use chain::{Report, State};

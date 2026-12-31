@@ -36,6 +36,25 @@ pub struct System {
     pub windows: bool,
     /// Partition EFI suivie, si elle est lisible.
     pub esp: Option<usize>,
+    /// Pour un Linux en UEFI : ce qu'il faut pour le réparer.
+    pub linux: Option<Lx>,
+}
+
+/// Ce qu'on sait du démarrage d'un Linux, au-delà des phrases du rapport.
+#[derive(Clone, Debug, Default)]
+pub struct Lx {
+    /// Sous-volume btrfs, vide ailleurs.
+    pub sub: String,
+    /// Volume et sous-dossier de `/boot`.
+    pub boot: (usize, String),
+    pub grub: Option<String>,
+    /// Où il monte sa partition EFI.
+    pub esp: String,
+    /// Partition EFI et fichier du chargeur suivi.
+    pub loader: Option<(usize, String)>,
+    pub no_loader: bool,
+    pub bad_menu: bool,
+    pub systemd_boot: bool,
 }
 
 impl System {
@@ -156,6 +175,7 @@ impl Mbr {
 
 struct Linux {
     vol: usize,
+    sub: String,
     name: String,
     /// Désignation, point de montage, options.
     fstab: Vec<(String, String, String)>,
@@ -203,7 +223,7 @@ fn linuxes(m: &Machine) -> Vec<Linux> {
             let bv = &m.vols[boot.0];
             let grub = ["grub", "grub2"].into_iter().find(|g| bv.find_in(&boot.1, g).is_some()).map(String::from);
             let menu = grub.as_ref().and_then(|g| bv.find_in(&boot.1, &format!("{g}/grub.cfg")));
-            out.push(Linux { vol: n, name: get("PRETTY_NAME=").or(get("NAME=")).unwrap_or_else(|| "Linux".into()), fstab, boot, grub, menu });
+            out.push(Linux { vol: n, sub: sub.to_string(), name: get("PRETTY_NAME=").or(get("NAME=")).unwrap_or_else(|| "Linux".into()), fstab, boot, grub, menu });
             break;
         }
     }
@@ -211,6 +231,11 @@ fn linuxes(m: &Machine) -> Vec<Linux> {
 }
 
 /// Destination d'un GRUB en `.efi`.
+/// Dossier de la partition EFI gravé dans un GRUB signé.
+pub fn baked(d: &[u8]) -> Option<&'static str> {
+    ["ubuntu", "debian", "fedora", "opensuse", "centos", "redhat"].into_iter().find(|n| has(d, format!("/EFI/{n}").as_bytes()))
+}
+
 fn grub_to(m: &Machine, vol: usize, dir: &str, d: &[u8]) -> To {
     let v = &m.vols[vol];
     let follow = |id: &str, file: &str| match m.by_uuid(id) {
@@ -226,7 +251,7 @@ fn grub_to(m: &Machine, vol: usize, dir: &str, d: &[u8]) -> To {
         return follow(&id, &format!("{p}/grub.cfg"));
     }
     // les GRUB signés ont le dossier de leur distribution gravé dedans, d'où qu'on les lance
-    let baked = ["ubuntu", "debian", "fedora", "opensuse", "centos", "redhat"].into_iter().find(|n| has(d, format!("/EFI/{n}").as_bytes()));
+    let baked = baked(d);
     let place = baked.map(|n| format!("EFI/{n}")).into_iter().chain([dir.to_string()]);
     for p in place {
         let file = format!("{p}/grub.cfg");
@@ -238,6 +263,21 @@ fn grub_to(m: &Machine, vol: usize, dir: &str, d: &[u8]) -> To {
         };
     }
     To::GoneFile(format!("{} : {dir}/grub.cfg", v.name()))
+}
+
+/// Ce que lance `fbx64.efi` : le premier dossier qui a une liste et un GRUB.
+fn relay(m: &Machine, n: usize) -> To {
+    let v = &m.vols[n];
+    for d in v.list("EFI").into_iter().filter(|d| !d.eq_ignore_ascii_case("boot")) {
+        let dir = format!("EFI/{d}");
+        if v.find(&format!("{dir}/BOOTX64.CSV")).is_none() {
+            continue;
+        }
+        if let Some(g) = v.find(&format!("{dir}/grubx64.efi")).and_then(|p| std::fs::read(p).ok()).filter(|g| kind("grubx64.efi", g) == Kind::Grub) {
+            return grub_to(m, n, &dir, &g);
+        }
+    }
+    To::GoneFile("fichier BOOTX64.CSV".into())
 }
 
 fn loaders(m: &Machine) -> Vec<Loader> {
@@ -253,9 +293,10 @@ fn loaders(m: &Machine) -> Vec<Loader> {
                 let k = kind(&f, &d);
                 let to = match k {
                     Kind::Grub => grub_to(m, n, &dir, &d),
+                    // rangé en secours, shim passe la main à fbx64.efi, qui suit les listes BOOTX64.CSV
+                    Kind::Shim if dir.eq_ignore_ascii_case("EFI/BOOT") && v.find(&format!("{dir}/fbx64.efi")).is_some() => relay(m, n),
                     Kind::Shim => match v.find(&format!("{dir}/grubx64.efi")).and_then(|p| std::fs::read(p).ok()) {
                         Some(g) if kind("grubx64.efi", &g) == Kind::Grub => grub_to(m, n, &dir, &g),
-                        _ if v.find(&format!("{dir}/fbx64.efi")).is_some() => To::None,
                         _ => To::GoneFile(format!("{} : {dir}/grubx64.efi", v.name())),
                     },
                     Kind::SystemdBoot => To::Entries,
@@ -550,6 +591,7 @@ fn linux(m: &Machine, l: &Linux, all: &[Linux], loaders: &[Loader]) -> System {
         check_items(m, s, &format!("menu {}", show(at, p)), if mine.is_empty() { &its } else { &mine });
     };
     let bv = &m.vols[l.boot.0];
+    let mut lx = Lx { sub: l.sub.clone(), boot: l.boot.clone(), grub: l.grub.clone(), esp: esp_spec.map_or("/boot/efi".into(), |f| f.1.clone()), ..Default::default() };
     if s.uefi {
         let esp = match esp_spec.map(|f| (f, m.by_spec(&f.0))) {
             Some((f, Ok(None))) => {
@@ -562,6 +604,7 @@ fn linux(m: &Machine, l: &Linux, all: &[Linux], loaders: &[Loader]) -> System {
             }
             _ => None,
         };
+        s.esp = esp;
         let sd: Vec<&Loader> = loaders.iter().filter(|x| x.kind == Kind::SystemdBoot && entries(m, &m.vols[x.vol]).iter().any(|i| m.by_spec(&i.root) == Ok(Some(l.vol)))).collect();
         let lead: Vec<&Loader> = loaders.iter().filter(|x| matches!(&x.to, To::Menu(p) if Some(p) == l.menu.as_ref())).collect();
         // de préférence celui que la carte mère lance, puis celui de la distribution
@@ -570,14 +613,18 @@ fn linux(m: &Machine, l: &Linux, all: &[Linux], loaders: &[Loader]) -> System {
         let spare = |x: &Loader| x.file.to_lowercase().starts_with("efi/boot/");
         if let Some(x) = lead.iter().min_by_key(|x| (!wanted(x), spare(x), x.kind != Kind::Shim)) {
             s.add(State::Ok, format!("chargeur : {} : /{} ({})", m.vols[x.vol].name(), x.file, x.kind.label()));
+            lx.loader = Some((x.vol, x.file.clone()));
             if let Some(p) = &l.menu {
+                let n = s.steps.len();
                 its_menu(&mut s, p, bv);
+                lx.bad_menu = s.steps[n..].iter().any(|t| crate::lx::sick(t.state));
             }
             let files: Vec<&str> = lead.iter().filter(|y| y.vol == x.vol).map(|y| y.file.as_str()).collect();
             firmware(m, &mut s, loaders, x.vol, &files, &|y| y.to == x.to);
         } else if let Some(x) = sd.first() {
             let its: Vec<Item> = entries(m, &m.vols[x.vol]).into_iter().filter(|i| m.by_spec(&i.root) == Ok(Some(l.vol))).collect();
             s.add(State::Ok, format!("chargeur : {} : /{} ({})", m.vols[x.vol].name(), x.file, x.kind.label()));
+            (lx.loader, lx.systemd_boot) = (Some((x.vol, x.file.clone())), true);
             check_items(m, &mut s, "entrées de systemd-boot", &its);
             let files: Vec<&str> = sd.iter().filter(|y| y.vol == x.vol).map(|y| y.file.as_str()).collect();
             firmware(m, &mut s, loaders, x.vol, &files, &|y| y.kind == Kind::SystemdBoot);
@@ -593,10 +640,23 @@ fn linux(m: &Machine, l: &Linux, all: &[Linux], loaders: &[Loader]) -> System {
             if esp.is_some() || esp_spec.is_none() {
                 s.add(State::Bad, lost_vol.unwrap_or_else(|| "aucun chargeur ne mène à ce Linux dans la partition EFI".into()));
             }
+            // un chargeur qui cherche bien le menu de ce Linux est bon : c'est le menu qui manque
+            let own = format!("{} : /{}", bv.name(), join(&l.boot.1, &format!("{}/grub.cfg", l.grub.as_deref().unwrap_or("grub"))).trim_start_matches('/'));
+            lx.no_loader = !loaders.iter().filter(on).any(|x| matches!(&x.to, To::GoneFile(f) if *f == own));
+            lx.bad_menu = l.menu.is_none();
+            if let Some(p) = &l.menu {
+                let mut t = System::default();
+                its_menu(&mut t, p, bv);
+                if t.steps.iter().any(|t| crate::lx::sick(t.state)) {
+                    lx.bad_menu = true;
+                    s.steps.append(&mut t.steps);
+                }
+            }
             if l.grub.is_some() && l.menu.is_none() {
                 s.add(State::Bad, format!("grub.cfg absent de /boot/{}", l.grub.as_deref().unwrap_or("grub")));
             }
         }
+        s.linux = Some(lx);
     } else {
         if m.nvram.is_some() {
             s.add(State::Unknown, "ce Linux démarre en mode BIOS (Legacy), le système en cours a démarré en UEFI : vérifie que la carte mère accepte ce mode");

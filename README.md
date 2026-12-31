@@ -16,7 +16,8 @@ d'écrire**, et ne t'en sers que sur un PC à toi ou avec l'accord de son propri
 | `hivedit` | Comptes (activer, déverrouiller, vider un mot de passe…), registre, démarrage, services et pilotes, clés de produit ; export en `.reg` | Oui, copie `.bak` avant |
 | `hive-cli` | Les mêmes opérations sur les comptes et le registre, en ligne de commande | Oui, copie `.bak` avant |
 | `regsnap`, `regsnap-gui` | Capturer le registre, les tâches et la liste des fichiers, comparer deux captures, rejouer ou annuler des changements | Seulement avec `apply` / `revert` |
-| `bootfix` | Dire pourquoi un Windows ou un Linux ne démarre pas : suit la chaîne d'amorçage et montre où elle se coupe. Répare un Windows en UEFI (Linux seulement) | Avec `--fix`, sur la partition EFI, annulable |
+| `bootfix` | Dire pourquoi un Windows ou un Linux ne démarre pas : suit la chaîne d'amorçage et montre où elle se coupe. Répare un Windows, ou un Linux avec GRUB, en UEFI (Linux seulement) | Avec `--fix`, sur la partition EFI, annulable |
+| `diskrw` | Fenêtre : quels disques sont en lecture seule ou en écriture, et en changer d'un clic (Linux seulement) | Non, mais c'est lui qui l'autorise |
 | `winvol` | Dire avant de monter une partition si elle est en BitLocker, mal refermée ou en veille prolongée | Non |
 
 Deux PC clonés portent le même nom : `regsnap` et `offdiag` affichent le numéro du disque, et
@@ -72,8 +73,8 @@ proposent de passer en écriture le temps d'une opération, puis reviennent en l
 (`--remount` en ligne de commande).
 
 Le paquet `winrescue-readonly` monte par défaut tous les disques NTFS en lecture seule, y compris
-les disques externes. À installer sur la clé de dépannage, pas sur un PC de tous les jours. Pour
-écrire sur un disque externe : `udisksctl unmount -b /dev/sdX1 && udisksctl mount -b /dev/sdX1 -o rw`.
+les disques externes, et ouvre `diskrw` avec la session. À installer sur la clé de dépannage, pas sur un PC de tous les jours. Pour
+écrire sur un disque externe : `diskrw`, ou à la main `udisksctl unmount -b /dev/sdX1 && udisksctl mount -b /dev/sdX1 -o rw`.
 
 Bibliothèques : `hive` (lecture et écriture des ruches, sans dépendance) et `regsnapdb`
 (captures, SQLite inclus).

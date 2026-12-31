@@ -1,0 +1,12 @@
+[package]
+name = "diskrw"
+version = "0.1.1"
+edition = "2024"
+description = "Voir quels disques sont en lecture seule ou en écriture, et en changer d'un clic"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+hive = { version = "0.3.0", path = "../hive" }
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard"] }
+# Symboles intégrés : un live minimal n'a pas de police emoji.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }

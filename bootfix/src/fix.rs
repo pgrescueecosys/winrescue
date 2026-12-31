@@ -6,6 +6,7 @@
 use crate::bcd::{Edit, Place};
 use crate::chain::{MGFW, Report, Store, has_entry, store};
 use crate::efi::{Kind, kind};
+use crate::lx::{self, LxFix};
 use crate::sys::{Machine, Mounts, Vol, with_windows};
 use serde_json::{Value, json};
 use std::io::Write;
@@ -35,8 +36,12 @@ pub struct Fix {
     /// Fichiers à copier de Windows : (source, destination dans la partition EFI).
     pub copy: Vec<(PathBuf, String)>,
     pub bcd: Option<BcdFix>,
+    pub linux: Option<LxFix>,
     /// Créer une entrée dans la carte mère.
     pub entry: bool,
+    /// Fichier et nom de cette entrée.
+    pub file: String,
+    pub label: String,
     pub notes: Vec<String>,
 }
 
@@ -67,7 +72,7 @@ fn one(m: &Machine, r: &Report, n: usize) -> Result<Option<Fix>, String> {
         return if s.cut().is_some() { Err("il n'y a pas de partition EFI lisible. En créer une demande de toucher au partitionnement : pas géré".into()) } else { Ok(None) };
     };
     let (w, e) = (&m.vols[s.vol], &m.vols[esp]);
-    let mut f = Fix { name: s.name.clone(), win: s.vol, esp, copy: Vec::new(), bcd: None, entry: false, notes: Vec::new() };
+    let mut f = Fix { name: s.name.clone(), win: s.vol, esp, copy: Vec::new(), bcd: None, linux: None, entry: false, file: "\\EFI\\Microsoft\\Boot\\bootmgfw.efi".into(), label: "Windows Boot Manager".into(), notes: Vec::new() };
     if !e.find(MGFW).is_some_and(|p| good(&p, "bootmgfw.efi")) {
         let src = w.find("Windows/Boot/EFI/bootmgfw.efi").filter(|p| good(p, "bootmgfw.efi")).ok_or("Windows/Boot/EFI/bootmgfw.efi manque aussi dans ce Windows : il faut un DVD ou une clé d'installation")?;
         absent(w, e, "Windows/Boot/EFI", "EFI/Microsoft/Boot", &mut f.copy);
@@ -134,18 +139,26 @@ fn one(m: &Machine, r: &Report, n: usize) -> Result<Option<Fix>, String> {
     Ok(Some(f))
 }
 
+fn any(m: &Machine, r: &Report, n: usize) -> Result<Option<Fix>, String> {
+    match &r.systems[n] {
+        s if !s.uefi => Ok(None),
+        s if s.windows => one(m, r, n),
+        _ => lx::one(m, r, n),
+    }
+}
+
 pub fn plan(m: &Machine, r: &Report) -> Vec<Fix> {
     if m.twins().is_some() {
         return Vec::new();
     }
-    (0..r.systems.len()).filter(|n| r.systems[*n].windows && r.systems[*n].uefi).filter_map(|n| one(m, r, n).ok().flatten()).collect()
+    (0..r.systems.len()).filter_map(|n| any(m, r, n).ok().flatten()).collect()
 }
 
 pub fn refused(m: &Machine, r: &Report) -> Vec<No> {
     if m.twins().is_some() {
         return Vec::new();
     }
-    (0..r.systems.len()).filter(|n| r.systems[*n].windows && r.systems[*n].uefi).filter_map(|n| one(m, r, n).err().map(|e| No(r.systems[n].name.clone(), e))).collect()
+    (0..r.systems.len()).filter_map(|n| any(m, r, n).err().map(|e| No(r.systems[n].name.clone(), e))).collect()
 }
 
 impl Fix {
@@ -166,8 +179,11 @@ impl Fix {
             Some(BcdFix::New) => out.push(format!("BCD de {} : le refaire depuis le modèle de ce Windows, avec « {} » ({}) pour seule entrée", e.name(), self.name, w.name())),
             None => {}
         }
+        if let Some(x) = &self.linux {
+            out.extend(x.preview(m, self));
+        }
         if self.entry {
-            out.push("carte mère : ajouter « Windows Boot Manager » en tête de l'ordre de démarrage".into());
+            out.push(format!("carte mère : ajouter « {} » en tête de l'ordre de démarrage", self.label));
         }
         out
     }
@@ -224,7 +240,7 @@ impl Fix {
         let e = &m.vols[self.esp];
         let num: String = e.path.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
         let before = entries()?;
-        run("efibootmgr", &["-q", "-c", "-d", &m.disks[e.disk].path, "-p", &num, "-L", "Windows Boot Manager", "-l", "\\EFI\\Microsoft\\Boot\\bootmgfw.efi"])?;
+        run("efibootmgr", &["-q", "-c", "-d", &m.disks[e.disk].path, "-p", &num, "-L", &self.label, "-l", &self.file])?;
         let new: Vec<String> = entries()?.into_iter().filter(|x| !before.contains(x)).collect();
         let mut j = Journal::open(&root.join(KEEP).join(stamp)).or_else(|_| Journal::new(root, stamp, &self.name))?;
         j.v["entries"] = json!(new);
@@ -269,7 +285,7 @@ pub fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
 }
 
 /// Place libre ; `None` si le pilote ne sait pas la dire (taille totale nulle).
-fn free(p: &Path) -> Option<u64> {
+pub fn free(p: &Path) -> Option<u64> {
     let o = run("df", &["--output=size,avail", "-B1", p.to_str()?]).ok()?;
     let mut n = o.lines().nth(1)?.split_whitespace().map(|x| x.parse::<u64>().ok());
     n.next()??.gt(&0).then_some(())?;
@@ -294,7 +310,7 @@ pub struct Journal {
 }
 
 impl Journal {
-    fn new(root: &Path, stamp: &str, name: &str) -> Result<Journal, String> {
+    pub fn new(root: &Path, stamp: &str, name: &str) -> Result<Journal, String> {
         let dir = root.join(KEEP).join(stamp);
         std::fs::create_dir_all(&dir).map_err(|e| format!("sauvegarde impossible, rien n'a été modifié : {e}"))?;
         let j = Journal { dir, v: json!({"system": name, "date": stamp, "files": [], "dirs": [], "entries": [], "undone": false}) };
@@ -307,7 +323,28 @@ impl Journal {
         Ok(Journal { dir: dir.to_path_buf(), v: serde_json::from_slice(&t).map_err(|e| e.to_string())? })
     }
 
-    fn save(&self) -> Result<(), String> {
+    /// Range un original dans la sauvegarde.
+    pub fn keep(&self, name: &str, d: &[u8]) -> Result<(), String> {
+        put(&self.dir.join(name), d)
+    }
+
+    pub fn read(&self, name: &str) -> Result<Vec<u8>, String> {
+        std::fs::read(self.dir.join(name)).map_err(|e| format!("{name} : {e}"))
+    }
+
+    pub fn forget(&self, name: &str) {
+        if !name.is_empty() && !name.contains('/') {
+            let _ = std::fs::remove_file(self.dir.join(name));
+        }
+    }
+
+    pub fn note(&mut self, list: &str, v: Value) {
+        if let Some(a) = self.v[list].as_array_mut() {
+            a.push(v);
+        }
+    }
+
+    pub fn save(&self) -> Result<(), String> {
         put(&self.dir.join("journal.json"), &serde_json::to_vec_pretty(&self.v).unwrap_or_default())
     }
 
@@ -399,7 +436,7 @@ pub fn last(root: &Path) -> Option<Journal> {
 }
 
 /// Écrit à côté puis remplace, et relit.
-fn put(p: &Path, d: &[u8]) -> Result<(), String> {
+pub fn put(p: &Path, d: &[u8]) -> Result<(), String> {
     let e = |e: std::io::Error| format!("{} : {e}", p.display());
     let tmp = p.with_extension("bfx");
     let mut f = std::fs::File::create(&tmp).map_err(e)?;

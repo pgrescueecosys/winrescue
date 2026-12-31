@@ -396,7 +396,7 @@ impl Drop for Writable {
     }
 }
 
-fn mount(dev: &str, dir: &Path, fs: &str) -> Result<(), String> {
+pub fn mount(dev: &str, dir: &Path, fs: &str) -> Result<(), String> {
     // « noload », « norecovery », « nologreplay » : même en lecture seule, Linux rejouerait le
     // journal, donc écrirait sur le disque.
     let tries: &[(&str, &str)] = match fs {

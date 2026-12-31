@@ -1,5 +1,5 @@
 use bootfix::sys::{Machine, Writable};
-use bootfix::{chain, fix, text};
+use bootfix::{chain, fix, lx, text};
 use std::io::Write;
 use std::process::{Command, ExitCode};
 
@@ -12,7 +12,7 @@ et montre où elle se coupe. Ne modifie rien sans --fix ou --undo. Sans disque p
   --all           ajoute la liste des chargeurs, des menus GRUB et des entrées de la carte mère
   --txt FICHIER   écrit le rapport dans un fichier
   --fix N         fait la réparation n° N du rapport : montre d'abord, demande, garde les originaux
-                  (pour l'instant : Windows en UEFI)
+                  (pour l'instant : Windows et Linux avec GRUB, en UEFI)
   --undo          défait la dernière réparation
   --yes           ne demande pas (pour --fix et --undo)
   --version
@@ -90,7 +90,8 @@ fn repair(m: &mut Machine, mounts: &bootfix::sys::Mounts, r: &chain::Report, n: 
     for l in &f.notes {
         println!("  [!] {l}");
     }
-    println!("Les originaux sont gardés dans {} : /{}. Rien n'est écrit sur {}.", m.vols[f.esp].name(), fix::KEEP, m.vols[f.win].name());
+    let only = if f.linux.is_some() { String::new() } else { format!(" Rien n'est écrit sur {}.", m.vols[f.win].name()) };
+    println!("Les originaux sont gardés dans {} : /{}.{only}", m.vols[f.esp].name(), fix::KEEP);
     if !ask(yes) {
         return Ok("rien n'a été modifié".into());
     }
@@ -102,7 +103,11 @@ fn repair(m: &mut Machine, mounts: &bootfix::sys::Mounts, r: &chain::Report, n: 
     let stamp = String::from_utf8_lossy(&date.stdout).trim().to_string();
     let v = m.vols[f.esp].clone();
     let w = Writable::open(&v, mounts.has(v.root.as_deref().unwrap_or("".as_ref())))?;
-    if let Err(e) = f.apply(m, &w.root, &stamp) {
+    let done = match &f.linux {
+        Some(x) => lx::apply(m, mounts, f, x, &w.root, &stamp),
+        None => f.apply(m, &w.root, &stamp).map(|_| Vec::new()),
+    };
+    if let Err(e) = done {
         // rien à moitié fait : on revient tout de suite
         return Err(match fix::last(&w.root).filter(|j| j.v["date"] == stamp.as_str()).map(|mut j| j.undo(&w.root)) {
             Some(Err(u)) => format!("{e}\nRetour arrière incomplet : {u}. Originaux dans {} : /{}/{stamp}", v.name(), fix::KEEP),
@@ -110,11 +115,11 @@ fn repair(m: &mut Machine, mounts: &bootfix::sys::Mounts, r: &chain::Report, n: 
             None => e,
         });
     }
-    let mut end = String::new();
+    let mut end: String = done.unwrap_or_default().iter().map(|l| format!("\n[!] {l}\n")).collect();
     if f.entry {
         match f.add_entry(m, &w.root, &stamp) {
             Ok(()) => bootfix::efi::nvram(m, "/sys/firmware/efi/efivars".as_ref()),
-            Err(e) => end = format!("\n[!] entrée de la carte mère pas ajoutée ({e}). Les fichiers, eux, sont en place."),
+            Err(e) => end.push_str(&format!("\n[!] entrée de la carte mère pas ajoutée ({e}). Les fichiers, eux, sont en place.")),
         }
     }
     if desk {
@@ -125,7 +130,7 @@ fn repair(m: &mut Machine, mounts: &bootfix::sys::Mounts, r: &chain::Report, n: 
     }
     drop(w);
     let after = chain::report(m);
-    let y = after.systems.iter().find(|y| y.vol == f.win).ok_or("Windows introuvable après la réparation")?;
+    let y = after.systems.iter().find(|y| y.vol == f.win).ok_or("système introuvable après la réparation")?;
     let mut t = format!("\nFait. Vérification de {} :\n", y.name);
     for x in &y.steps {
         t.push_str(&format!("  {} {}\n", bootfix::mark(x.state), x.text));
@@ -145,6 +150,7 @@ fn go_back(m: &Machine, mounts: &bootfix::sys::Mounts, yes: bool) -> Result<Stri
         return Ok("rien n'a été modifié".into());
     }
     let w = Writable::open(v, mounts.has(v.root.as_deref().unwrap_or("".as_ref())))?;
+    lx::undo(m, mounts, &j)?;
     j.undo(&w.root)?;
     Ok(match fix::take_back(m, mounts, &j) {
         Ok(()) => "tout est remis comme avant".into(),

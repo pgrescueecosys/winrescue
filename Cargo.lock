@@ -487,7 +487,7 @@ dependencies = [
 
 [[package]]
 name = "bootfix"
-version = "0.3.2"
+version = "0.4.1"
 dependencies = [
  "fsprobe",
  "hive",
@@ -784,6 +784,15 @@ dependencies = [
  "block-buffer",
  "const-oid",
  "crypto-common",
+]
+
+[[package]]
+name = "diskrw"
+version = "0.1.1"
+dependencies = [
+ "eframe",
+ "egui",
+ "hive",
 ]
 
 [[package]]

@@ -16,7 +16,8 @@ reagentc /enable
 set RE=%errorlevel%
 echo.
 echo 2. Veille prolongee et demarrage rapide
-echo    Reponds N si un Linux est installe sur ce PC, ou en cas de doute.
+echo    Reponds N si un Linux est installe sur ce PC, ou en cas de doute :
+echo    N ne change rien au reglage actuel.
 choice /c ON /m "Les activer"
 if errorlevel 2 goto fin
 powercfg /hibernate on
@@ -24,9 +25,9 @@ powercfg /hibernate on
 :fin
 echo.
 if not "%RE%"=="0" goto rate
-echo Termine. Ce fichier va s'effacer.
-pause
-(goto) 2>nul & del "%~f0"
+rem Tout sur une ligne : une fois efface, ce fichier ne peut plus etre lu.
+rem L'effacement vient avant la pause : fermer la fenetre ne l'empeche pas.
+del "%~f0" & echo Termine. Ce fichier s'est efface du bureau. & pause & exit
 
 :rate
 echo L'environnement de recuperation n'a pas pu etre remis : voir le message plus haut.

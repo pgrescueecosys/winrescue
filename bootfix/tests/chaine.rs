@@ -393,3 +393,37 @@ fn disque_nomme_et_les_autres() {
     assert_eq!(m.command("--fix 1"), "sudo bootfix /dev/zz2 --fix 1");
     assert_eq!((m.by_spec("UUID=dead-0001"), m.by_spec("UUID=dead-0002")), (Err(()), Ok(None)));
 }
+
+/// Linux sans chargeur : on lance ses outils, s'il les a ; sinon on dit pourquoi on ne fait rien.
+#[test]
+fn plan_linux() {
+    let l = Lab::new("lx");
+    let mut m = machine(true, vec![l.vol("e1", "vfat", "AB-1", ESP), l.vol("r2", "ext4", "u-2", "")]);
+    (m.vols[0].partuuid, m.vols[1].partuuid) = (ESPID.into(), WIN.into());
+    std::fs::create_dir_all(l.0.join("e1/EFI")).unwrap();
+    l.put("r2/etc/os-release", "PRETTY_NAME=\"Essai 1\"\n");
+    l.put("r2/etc/fstab", "UUID=u-2 / ext4 defaults 0 1\nUUID=AB-1 /boot/efi vfat defaults 0 1\n");
+    l.put("r2/etc/default/grub", "");
+    l.put("r2/usr/lib/grub/x86_64-efi/modinfo.sh", "");
+    let why = |m: &Machine| bootfix::fix::refused(m, &report(m)).into_iter().map(|n| n.1).collect::<Vec<_>>().join("|");
+    assert!(why(&m).contains("grub-install manque"), "{}", why(&m));
+    l.put("r2/usr/sbin/grub-install", "x");
+    l.put("r2/usr/sbin/grub-mkconfig", "x");
+    l.put("r2/boot/config-6", "x");
+    assert!(why(&m).contains("aucun noyau"), "{}", why(&m));
+    l.put("r2/boot/vmlinuz-6", "x");
+    let f = report(&m).fixes.remove(0);
+    let x = f.linux.clone().unwrap();
+    assert!((x.loader, x.menu, f.entry) == (true, true, false) && x.at.esp == "/boot/efi");
+    assert!(!f.preview(&m).iter().any(|t| t.contains("Windows")));
+    let r = l.0.join("r2");
+    assert_eq!(bootfix::lx::home(&r), None);
+    l.put("r2/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed", efi("/EFI/ubuntu"));
+    assert_eq!(bootfix::lx::home(&r), Some("ubuntu"));
+    // un Linux endormi, où que ce soit : on n'écrit dans aucun
+    m.vols[0].fs = "vfat".into();
+    let mut swap = l.vol("s3", "swsuspend", "3", "");
+    swap.root = None;
+    m.vols.push(swap);
+    assert!(why(&m).contains("veille prolongée") && report(&m).fixes.is_empty());
+}
