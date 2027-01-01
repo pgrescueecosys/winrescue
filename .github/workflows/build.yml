@@ -32,8 +32,8 @@ jobs:
         include:
           - os: ubuntu-24.04
             name: linux
-            packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui -p clone-cli -p cloneur-gui -p bootfix -p diskrw
-            bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui cloneur cloneur-gui bootfix diskrw
+            packages: -p hive-cli -p hivedit -p winvol -p regsnap-cli -p regsnap-gui -p offdiag -p offdiag-gui -p clone-cli -p cloneur-gui -p bootfix -p diskrw -p usbid-core -p usbid-cli
+            bins: hive-cli hivedit winvol regsnap regsnap-gui offdiag offdiag-gui cloneur cloneur-gui bootfix diskrw usbid
             ext: ""
           - os: windows-latest
             name: windows
@@ -83,7 +83,7 @@ jobs:
             test -f "target/release/$b${{ matrix.ext }}"
             cp "target/release/$b${{ matrix.ext }}" dist/
           done
-          cp README.md LICENSE dist/
+          cp README.md LICENSE LICENCES-TIERCES.txt dist/
           ls -lh dist/
 
       - uses: actions/upload-artifact@v7

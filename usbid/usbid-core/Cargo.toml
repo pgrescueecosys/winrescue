@@ -1,0 +1,6 @@
+[package]
+name = "usbid-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Énumération et identification (étage 0) des périphériques de stockage USB sous Linux via sysfs"

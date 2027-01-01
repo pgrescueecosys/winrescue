@@ -74,7 +74,7 @@ jobs:
             test -f "target/release/$b${{ matrix.ext }}"
             cp "target/release/$b${{ matrix.ext }}" dist/
           done
-          cp README.md LICENSE dist/
+          cp README.md LICENSE LICENCES-TIERCES.txt dist/
           ls -lh dist/
 
       - uses: actions/upload-artifact@v7

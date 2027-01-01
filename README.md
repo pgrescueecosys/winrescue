@@ -18,6 +18,7 @@ d'écrire**, et ne t'en sers que sur un PC à toi ou avec l'accord de son propri
 | `regsnap`, `regsnap-gui` | Capturer le registre, les tâches et la liste des fichiers, comparer deux captures, rejouer ou annuler des changements | Seulement avec `apply` / `revert` |
 | `bootfix` | Dire pourquoi un Windows ou un Linux ne démarre pas : suit la chaîne d'amorçage et montre où elle se coupe. Répare un Windows, ou un Linux avec GRUB, en UEFI (Linux seulement) | Avec `--fix`, sur la partition EFI, annulable |
 | `diskrw` | Fenêtre : quels disques sont en lecture seule ou en écriture, et en changer d'un clic (Linux seulement) | Non, mais c'est lui qui l'autorise |
+| `usbid` | Dire dans quel état est une clé USB, même si elle ne montre plus de disque, et quoi faire (Linux seulement) | Non, lit seulement les infos du noyau |
 | `winvol` | Dire avant de monter une partition si elle est en BitLocker, mal refermée ou en veille prolongée | Non |
 
 Deux PC clonés portent le même nom : `regsnap` et `offdiag` affichent le numéro du disque, et
@@ -186,4 +187,5 @@ programme refuse, sans rien abîmer.
 
 ## Licence
 
-GPL-3.0 ou ultérieure, voir `LICENSE`.
+GPL-3.0 ou ultérieure, voir `LICENSE`. Bibliothèques et polices embarquées :
+`LICENCES-TIERCES.txt`, refait par `python3 outils/licences.py`.
