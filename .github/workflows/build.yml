@@ -93,6 +93,23 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # target partagé : les programmes déjà compilés ne le sont pas deux fois
+      - name: Paquets .deb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          CARGO_TARGET_DIR="$PWD/target" ./outils/faire-debs.sh
+          sudo apt-get install -y --no-install-recommends ./outils/dist/*.deb
+          usbid --help
+          cp README.md outils/dist/
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: winrescue-deb
+          path: outils/dist
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     # Dépend implicitement du succès complet du job matriciel build.
     if: github.ref_type == 'tag'
@@ -117,7 +134,7 @@ jobs:
             if [ "$d" = "winrescue-windows" ]; then
               (cd "$d" && zip -r "../${d}-${GITHUB_REF_NAME}.zip" .)
             else
-              chmod +x "$d"/*
+              [ "$d" = "winrescue-deb" ] || chmod +x "$d"/*
               tar czf "${d}-${GITHUB_REF_NAME}.tar.gz" -C "$d" .
             fi
           done

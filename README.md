@@ -26,6 +26,21 @@ préviennent quand les deux captures comparées ne viennent pas du même. Pour u
 disque : ⚙ Paramètres → « séparer aussi par disque », ou `regsnap snapshot … --per-disk`
 (désactivé par défaut). Le numéro n'est connu que sous Linux, sur un disque monté directement.
 
+## Installer
+
+Sur Ubuntu 24.04 ou plus récent, et ses dérivés : télécharger `winrescue-deb-….tar.gz` dans la
+[dernière Release](https://github.com/pgrescueecosys/winrescue/releases/latest), l'extraire dans un
+dossier, ouvrir un terminal dedans, puis :
+
+```sh
+sudo apt install ./*.deb           # tous les outils ; ou seulement ceux qu'on veut
+sudo apt install ./cle/*.deb       # en plus, sur une clé de dépannage seulement
+```
+
+Le dossier `cle` contient `winrescue-readonly`, qui monte tous les disques NTFS en lecture seule :
+pas sur un PC de tous les jours. L'archive `winrescue-linux` et le zip Windows contiennent les
+programmes seuls, sans installation.
+
 ## Captures à partager
 
 Par défaut, une capture `regsnap` laisse de côté les ruches SAM et SECURITY (empreintes des mots de
